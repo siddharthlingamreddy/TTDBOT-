@@ -203,21 +203,32 @@ class TestServicesAndNotifications(unittest.TestCase):
         self.assertEqual(status.official_url, OFFICIAL_PORTAL_URL)
 
     def test_build_copy_queue_filters_sensitive_and_empty(self) -> None:
-        queue = build_copy_queue(
-            [
-                {"name": "Rama Rao", "age": "35", "gender": "Male"},
-                {"name": "1234 5678 9012", "age": "28", "gender": "Female"},  # blocked Aadhaar-like
-                {"name": "Sita Devi", "age": "999", "gender": "Female"},  # invalid age skipped
-                {"name": "", "age": "", "gender": "Male"},
-            ]
-        )
+        rows = [
+            {"name": "Rama Rao", "age": "35", "gender": "Male", "id_num": "234567890123"},
+            {"name": "1234 5678 9012", "age": "28", "gender": "Female", "id_num": ""},
+            {"name": "Sita Devi", "age": "999", "gender": "Female", "id_num": "987654321098"},
+            {"name": "", "age": "", "gender": "Male", "id_num": ""},
+        ]
+        # Default omits IDs
         self.assertEqual(
-            queue,
+            build_copy_queue(rows),
             [
                 ("P1 Name", "Rama Rao"),
                 ("P1 Age", "35"),
                 ("P2 Age", "28"),
                 ("P3 Name", "Sita Devi"),
+            ],
+        )
+        # Opt-in volatile RAM queue includes IDs in order without persisting them
+        self.assertEqual(
+            build_copy_queue(rows, include_ids=True),
+            [
+                ("P1 Name", "Rama Rao"),
+                ("P1 Age", "35"),
+                ("P1 ID", "234567890123"),
+                ("P2 Age", "28"),
+                ("P3 Name", "Sita Devi"),
+                ("P3 ID", "987654321098"),
             ],
         )
 

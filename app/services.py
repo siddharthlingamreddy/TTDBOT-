@@ -70,10 +70,14 @@ def get_authorized_availability_status() -> AvailabilityStatus:
     )
 
 
-def build_copy_queue(pilgrims: list[dict[str, str]]) -> list[tuple[str, str]]:
-    """Build an ordered session-only copy queue: [(label, value), ...].
+def build_copy_queue(
+    pilgrims: list[dict[str, str]],
+    *,
+    include_ids: bool = False,
+) -> list[tuple[str, str]]:
+    """Build an ordered volatile session-only copy queue: [(label, value), ...].
 
-    Skips empty fields and enforces non-sensitive checks before including names.
+    ID numbers are included only in RAM when include_ids=True and are never persisted.
     """
     from app.database import validate_no_sensitive_data
 
@@ -81,10 +85,13 @@ def build_copy_queue(pilgrims: list[dict[str, str]]) -> list[tuple[str, str]]:
     for idx, p in enumerate(pilgrims, start=1):
         name = str(p.get("name", "")).strip()
         age = str(p.get("age", "")).strip()
+        id_num = str(p.get("id_num", "")).strip()
         if name:
             ok, _ = validate_no_sensitive_data(name)
             if ok:
                 queue.append((f"P{idx} Name", name))
         if age and age.isdigit() and 1 <= int(age) <= 120:
             queue.append((f"P{idx} Age", age))
+        if include_ids and id_num:
+            queue.append((f"P{idx} ID", id_num))
     return queue

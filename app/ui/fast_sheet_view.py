@@ -37,6 +37,8 @@ class FastSheetView(ctk.CTkScrollableFrame):
         self._copied_count = 0
         self._queue_index = 0
         self._on_mini_mode_cb: Callable[[], None] | None = None
+        self._include_ids_var = ctk.BooleanVar(value=False)
+        self._show_ids = False
 
         self.grid_columnconfigure(0, weight=1)
         self._build_header()
@@ -97,9 +99,10 @@ class FastSheetView(ctk.CTkScrollableFrame):
         ctk.CTkLabel(
             banner,
             text=(
-                "🧠 In-Memory Only: Pilgrim names, ages, and genders below are NEVER saved to SQLite, "
-                "disk, or GitHub — they wipe automatically when you close the app. "
-                "Keep Aadhaar/photo IDs offline and type them directly on ttdevasthanams.ap.gov.in only."
+                "🧠 Volatile RAM Only — Never Stored: Pilgrim names, ages, genders, and optional masked "
+                "photo IDs (e.g., Aadhaar/Passport) live strictly in memory for this session. Nothing is "
+                "ever saved to SQLite, disk, or GitHub, and everything wipes when closed. Clear Windows "
+                "Clipboard History (Win+V) after booking if you copy an ID number."
             ),
             font=font(12, "normal"),
             text_color=COLORS["info_text"],
@@ -140,12 +143,25 @@ class FastSheetView(ctk.CTkScrollableFrame):
 
         self.queue_sub_label = ctk.CTkLabel(
             info_col,
-            text="Copies in order: P1 Name → P1 Age → P2 Name → P2 Age → …",
+            text="Copies in order: P1 Name → P1 Age (→ P1 ID if enabled) → P2 Name → …",
             font=font(11, "normal"),
             text_color=COLORS["text_on_maroon"],
             anchor="w",
         )
-        self.queue_sub_label.pack(anchor="w", pady=(1, 0))
+        self.queue_sub_label.pack(anchor="w", pady=(1, 4))
+
+        ctk.CTkCheckBox(
+            info_col,
+            text="Include masked Photo IDs in Copy Next queue (RAM only)",
+            variable=self._include_ids_var,
+            font=font(11, "normal"),
+            text_color=COLORS["text_on_maroon"],
+            fg_color=COLORS["gold"],
+            hover_color=COLORS["gold_hover"],
+            checkbox_width=16,
+            checkbox_height=16,
+            command=self._on_include_ids_toggled,
+        ).pack(anchor="w")
 
         btns = ctk.CTkFrame(card, fg_color="transparent")
         btns.grid(row=0, column=1, sticky="e", padx=18, pady=14)
@@ -349,7 +365,7 @@ class FastSheetView(ctk.CTkScrollableFrame):
 
         ctk.CTkLabel(
             card,
-            text="Type names & ages before release opens (no IDs). During booking, click Copy → Ctrl+V into the official TTD site.",
+            text="Enter names, ages, and optional masked photo IDs (e.g., Aadhaar) in RAM only. Click Copy → Ctrl+V into the official TTD site.",
             font=font(12, "normal"),
             text_color=COLORS["text_muted"],
         ).grid(row=1, column=0, sticky="w", padx=18, pady=(0, 10))
@@ -389,6 +405,19 @@ class FastSheetView(ctk.CTkScrollableFrame):
 
         ctk.CTkButton(
             controls,
+            text="Show / Hide IDs",
+            font=font(12, "normal"),
+            fg_color=COLORS["neutral_bg"],
+            hover_color=COLORS["border"],
+            text_color=COLORS["text_main"],
+            corner_radius=8,
+            height=34,
+            width=130,
+            command=self._toggle_show_ids,
+        ).pack(side="left", padx=(0, 8))
+
+        ctk.CTkButton(
+            controls,
             text="Clear Session Now",
             font=font(12, "bold"),
             fg_color=COLORS["danger_bg"],
@@ -406,11 +435,13 @@ class FastSheetView(ctk.CTkScrollableFrame):
             name_e: ctk.CTkEntry = row["name_entry"]  # type: ignore[assignment]
             age_e: ctk.CTkEntry = row["age_entry"]  # type: ignore[assignment]
             gender_v: ctk.StringVar = row["gender_var"]  # type: ignore[assignment]
+            id_e: ctk.CTkEntry = row["id_entry"]  # type: ignore[assignment]
             data.append(
                 {
                     "name": name_e.get(),
                     "age": age_e.get(),
                     "gender": gender_v.get(),
+                    "id_num": id_e.get(),
                 }
             )
         return data
@@ -455,7 +486,7 @@ class FastSheetView(ctk.CTkScrollableFrame):
             )
             name_entry.insert(0, val.get("name", ""))
             name_entry.bind("<KeyRelease>", lambda _e: self.refresh_queue_banner())
-            name_entry.grid(row=0, column=1, sticky="ew", padx=4, pady=10)
+            name_entry.grid(row=0, column=1, sticky="ew", padx=4, pady=(10, 4))
 
             copy_name_btn = ctk.CTkButton(
                 frame,
@@ -473,7 +504,7 @@ class FastSheetView(ctk.CTkScrollableFrame):
                     ne.get().strip(), f"Pilgrim {i + 1} name", b, "Copy Name"
                 )
             )
-            copy_name_btn.grid(row=0, column=2, padx=4, pady=10)
+            copy_name_btn.grid(row=0, column=2, padx=4, pady=(10, 4))
 
             age_entry = ctk.CTkEntry(
                 frame,
@@ -488,7 +519,7 @@ class FastSheetView(ctk.CTkScrollableFrame):
             )
             age_entry.insert(0, val.get("age", ""))
             age_entry.bind("<KeyRelease>", lambda _e: self.refresh_queue_banner())
-            age_entry.grid(row=0, column=3, sticky="ew", padx=4, pady=10)
+            age_entry.grid(row=0, column=3, sticky="ew", padx=4, pady=(10, 4))
 
             copy_age_btn = ctk.CTkButton(
                 frame,
@@ -506,7 +537,7 @@ class FastSheetView(ctk.CTkScrollableFrame):
                     ae.get().strip(), i + 1, b
                 )
             )
-            copy_age_btn.grid(row=0, column=4, padx=4, pady=10)
+            copy_age_btn.grid(row=0, column=4, padx=4, pady=(10, 4))
 
             gender_var = ctk.StringVar(
                 value=val.get("gender", "Male")
@@ -529,7 +560,7 @@ class FastSheetView(ctk.CTkScrollableFrame):
                 corner_radius=8,
                 width=102,
                 height=34,
-            ).grid(row=0, column=5, padx=4, pady=10)
+            ).grid(row=0, column=5, padx=4, pady=(10, 4))
 
             if len(values) > 1:
                 ctk.CTkButton(
@@ -543,13 +574,62 @@ class FastSheetView(ctk.CTkScrollableFrame):
                     height=30,
                     corner_radius=6,
                     command=lambda i=idx: self._remove_row(i),
-                ).grid(row=0, column=6, padx=(2, 8), pady=10)
+                ).grid(row=0, column=6, padx=(2, 8), pady=(10, 4))
+
+            # Second row: volatile RAM-only masked Photo ID (e.g., Aadhaar) — NEVER stored
+            ctk.CTkLabel(
+                frame,
+                text="ID (RAM):",
+                font=font(10, "bold"),
+                text_color=COLORS["text_subtle"],
+            ).grid(row=1, column=0, padx=(10, 4), pady=(0, 10))
+
+            id_entry = ctk.CTkEntry(
+                frame,
+                placeholder_text="Photo ID / Aadhaar No. (masked • RAM only, never saved)",
+                font=font(12, "normal"),
+                fg_color=COLORS["bg_input"],
+                text_color=COLORS["text_main"],
+                border_color=COLORS["border_strong"],
+                height=32,
+                corner_radius=8,
+                show="" if self._show_ids else "•",
+            )
+            id_entry.insert(0, val.get("id_num", ""))
+            id_entry.bind("<KeyRelease>", lambda _e: self.refresh_queue_banner())
+            id_entry.grid(row=1, column=1, columnspan=3, sticky="ew", padx=4, pady=(0, 10))
+
+            copy_id_btn = ctk.CTkButton(
+                frame,
+                text="Copy ID",
+                font=font(11, "bold"),
+                fg_color=COLORS["gold_soft_bg"],
+                hover_color=COLORS["border"],
+                text_color=COLORS["gold_soft_text"],
+                height=32,
+                width=78,
+                corner_radius=8,
+            )
+            copy_id_btn.configure(
+                command=lambda ie=id_entry, b=copy_id_btn, i=idx: self._copy_id(
+                    ie.get().strip(), i + 1, b
+                )
+            )
+            copy_id_btn.grid(row=1, column=4, padx=4, pady=(0, 10))
+
+            ctk.CTkLabel(
+                frame,
+                text="Not persisted",
+                font=font(10, "normal"),
+                text_color=COLORS["text_subtle"],
+            ).grid(row=1, column=5, padx=4, pady=(0, 10))
 
             self._pilgrim_rows.append(
                 {
                     "name_entry": name_entry,
                     "age_entry": age_entry,
                     "gender_var": gender_var,
+                    "id_entry": id_entry,
                 }
             )
 
@@ -589,7 +669,7 @@ class FastSheetView(ctk.CTkScrollableFrame):
                 return
         prep = self.db.get_preparation()
         desired = max(1, min(6, int(prep.get("pilgrim_count", 2))))
-        self._render_rows([{"name": "", "age": "", "gender": "Male"} for _ in range(desired)])
+        self._render_rows([{"name": "", "age": "", "gender": "Male", "id_num": ""} for _ in range(desired)])
         self._queue_index = 0
         self.refresh_queue_banner()
         try:
@@ -598,14 +678,43 @@ class FastSheetView(ctk.CTkScrollableFrame):
             pass
         self.on_feedback("Session-only copy sheet wiped from memory.", "info")
 
+    def _on_include_ids_toggled(self) -> None:
+        self._queue_index = 0
+        self.refresh_queue_banner()
+
+    def _toggle_show_ids(self) -> None:
+        self._show_ids = not self._show_ids
+        mask = "" if self._show_ids else "•"
+        for row in self._pilgrim_rows:
+            id_e: ctk.CTkEntry = row["id_entry"]  # type: ignore[assignment]
+            id_e.configure(show=mask)
+
+    def _copy_id(self, text: str, num: int, btn: ctk.CTkButton) -> None:
+        if not text:
+            self.on_feedback(f"Pilgrim {num} Photo ID is empty.", "warning")
+            return
+        try:
+            self.clipboard_clear()
+            self.clipboard_append(text)
+            self._copied_count += 1
+            self.on_feedback(
+                f"Copied Pilgrim {num} ID — paste on ttdevasthanams.ap.gov.in only (clear Win+V after booking).",
+                "success",
+            )
+            self._flash_copied(btn, "Copy ID")
+        except Exception as exc:
+            self.on_feedback(f"Clipboard unavailable: {exc}", "error")
+
     def wipe_memory_silent(self) -> None:
         """Called on app close to clear widgets immediately."""
         for row in self._pilgrim_rows:
             try:
                 name_e: ctk.CTkEntry = row["name_entry"]  # type: ignore[assignment]
                 age_e: ctk.CTkEntry = row["age_entry"]  # type: ignore[assignment]
+                id_e: ctk.CTkEntry = row["id_entry"]  # type: ignore[assignment]
                 name_e.delete(0, "end")
                 age_e.delete(0, "end")
+                id_e.delete(0, "end")
             except Exception:
                 pass
         self._pilgrim_rows.clear()
@@ -661,7 +770,10 @@ class FastSheetView(ctk.CTkScrollableFrame):
             self._on_mini_mode_cb()
 
     def get_queue(self) -> list[tuple[str, str]]:
-        return build_copy_queue(self._snapshot_current_rows())
+        return build_copy_queue(
+            self._snapshot_current_rows(),
+            include_ids=bool(self._include_ids_var.get()),
+        )
 
     def get_next_queue_label(self) -> str:
         queue = self.get_queue()
@@ -679,19 +791,23 @@ class FastSheetView(ctk.CTkScrollableFrame):
                 text="Fill Pilgrim Names & Ages below, then tap Copy Next → Ctrl+V repeatedly."
             )
             self.queue_sub_label.configure(
-                text="Copies in order: P1 Name → P1 Age → P2 Name → P2 Age → …"
+                text="Copies in order: P1 Name → P1 Age (→ P1 ID if enabled) → P2 Name → …"
             )
             self.copy_next_btn.configure(text="Copy Next  ▸")
             return
         if self._queue_index >= len(queue):
             self.queue_status_label.configure(text=f"All {len(queue)} fields copied ✓")
             self.queue_sub_label.configure(
-                text="Tap ↺ Reset to start over, or type IDs / OTP / payment manually on TTD portal."
+                text="Tap ↺ Reset to start over, or complete OTP / CAPTCHA / payment manually on TTD portal."
             )
             self.copy_next_btn.configure(text="All Done ✓")
             return
         lbl, val = queue[self._queue_index]
-        preview = val if len(val) <= 28 else val[:25] + "…"
+        if lbl.endswith("ID"):
+            tail = val[-4:] if len(val) >= 4 else "••"
+            preview = f"•••• •••• {tail}"
+        else:
+            preview = val if len(val) <= 28 else val[:25] + "…"
         self.queue_status_label.configure(
             text=f"Ready ({self._queue_index + 1}/{len(queue)}): {lbl} — {preview}"
         )
