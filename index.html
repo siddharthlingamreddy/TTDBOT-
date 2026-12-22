@@ -1,729 +1,470 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TTD ₹300 Special Entry Darshan Assistant — March 2027</title>
-  <meta name="description" content="Preparation dashboard, IST countdown, status timeline, checklist, and reminder assistant for March 2027 TTD ₹300 Special Entry Darshan bookings. Manual official booking only." />
+  <title>TTDBOT 2.0 — ₹300 Special Entry Darshan Companion</title>
+  <meta name="description" content="Production-quality preparation companion for March 2027 TTD ₹300 Special Entry Darshan bookings. Live IST countdown, pilgrim manager, date priority planner, booking day mode, checklist, and manual progress tracker." />
   <style>
     :root {
-      color-scheme: light;
-      --bg-app: #f6f3ee;
-      --bg-sidebar: #5b1419;
-      --bg-card: #ffffff;
-      --bg-card-alt: #faf7f2;
-      --bg-hero: #6e1a20;
-      --bg-hero-tile: #521116;
-      --bg-input: #ffffff;
-      --border: #e5ddd0;
-      --border-strong: #d4c6b0;
-      --primary: #7a1e24;
-      --primary-hover: #61161b;
-      --gold: #c8922b;
-      --gold-hover: #b07d1e;
-      --gold-soft-bg: #fdf4e1;
-      --gold-soft-text: #7d5100;
-      --text-main: #211a1b;
-      --text-muted: #5d5253;
-      --text-subtle: #786c6c;
-      --text-on-dark: #ffffff;
-      --text-on-maroon: #f7e9d6;
-      --text-on-gold: #241600;
-      --nav-hover: #722026;
-      --nav-active: #8a282e;
-      --success-bg: #e7f6ee;
-      --success-text: #145e39;
-      --success-bar: #1e824c;
-      --warning-bg: #fff4e0;
-      --warning-text: #8c4d00;
-      --info-bg: #eaf2fa;
-      --info-text: #1b4a75;
-      --danger-bg: #fdecec;
-      --danger-text: #9e1e17;
-      --neutral-bg: #f0ebe2;
-      --neutral-text: #4f4646;
-      --shadow: 0 4px 18px rgba(45, 24, 24, 0.06);
-      --radius: 14px;
-    }
-
-    [data-theme="dark"] {
       color-scheme: dark;
-      --bg-app: #141112;
-      --bg-sidebar: #240b0e;
-      --bg-card: #1f1b1c;
-      --bg-card-alt: #282224;
-      --bg-hero: #380e12;
-      --bg-hero-tile: #23080a;
-      --bg-input: #2a2426;
-      --border: #3b3234;
-      --border-strong: #534548;
-      --primary: #a4333b;
-      --primary-hover: #be3f48;
-      --gold: #e0ac48;
-      --gold-hover: #efc062;
-      --gold-soft-bg: #352913;
-      --gold-soft-text: #f3c96e;
-      --text-main: #f3ede8;
-      --text-muted: #c2b6b2;
-      --text-subtle: #9e918d;
-      --nav-hover: #3a1318;
-      --nav-active: #541c23;
-      --success-bg: #132d20;
-      --success-text: #72e4a8;
-      --success-bar: #39b977;
-      --warning-bg: #36250b;
-      --warning-text: #f7c268;
-      --info-bg: #15283d;
-      --info-text: #86bff5;
-      --danger-bg: #3c1618;
-      --danger-text: #f7928b;
-      --neutral-bg: #2e2729;
-      --neutral-text: #d7cdc9;
-      --shadow: 0 6px 22px rgba(0, 0, 0, 0.38);
+      --bg-app: #0c0c0f;
+      --bg-sidebar: #111116;
+      --bg-surface: #16161d;
+      --bg-surface-2: #1d1d26;
+      --bg-input: #1f1f2a;
+      --bg-glass: rgba(20, 15, 19, 0.72);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text-main: #f3f0ea;
+      --text-muted: #a6a2ad;
+      --text-subtle: #787482;
+      --primary: #b93848;
+      --primary-hover: #cf4657;
+      --gold: #e2b250;
+      --gold-hover: #efc366;
+      --gold-soft: rgba(226, 178, 80, 0.14);
+      --gold-ink: #f5cd75;
+      --gold-on: #1c1200;
+      --ok-bg: rgba(45, 190, 118, 0.14);
+      --ok-ink: #6ee7a9;
+      --ok-bar: #2fbd74;
+      --warn-bg: rgba(242, 176, 53, 0.14);
+      --warn-ink: #f7c56b;
+      --info-bg: rgba(88, 166, 255, 0.13);
+      --info-ink: #8cc4ff;
+      --err-bg: rgba(240, 92, 86, 0.14);
+      --err-ink: #f79691;
+      --neutral-bg: rgba(255, 255, 255, 0.07);
+      --hero-grad: linear-gradient(135deg, #271217 0%, #19121a 52%, #13131b 100%);
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      --r-lg: 16px;
+      --r-md: 12px;
+      --r-sm: 9px;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    [data-theme="light"] {
+      color-scheme: light;
+      --bg-app: #f5f3ee;
+      --bg-sidebar: #1a1214;
+      --bg-surface: #ffffff;
+      --bg-surface-2: #f7f4ee;
+      --bg-input: #ffffff;
+      --bg-glass: rgba(255, 255, 255, 0.78);
+      --border: rgba(34, 24, 22, 0.09);
+      --border-strong: rgba(34, 24, 22, 0.18);
+      --text-main: #1b1718;
+      --text-muted: #5c5456;
+      --text-subtle: #7e7577;
+      --primary: #8a2430;
+      --primary-hover: #6e1b25;
+      --gold: #c6912d;
+      --gold-hover: #ae7d20;
+      --gold-soft: rgba(198, 145, 45, 0.13);
+      --gold-ink: #7d5200;
+      --gold-on: #1d1200;
+      --ok-bg: #e7f6ee;
+      --ok-ink: #145e39;
+      --ok-bar: #1e8851;
+      --warn-bg: #fef3dc;
+      --warn-ink: #884d00;
+      --info-bg: #eaf2fc;
+      --info-ink: #1b4f82;
+      --err-bg: #fdecea;
+      --err-ink: #9d2018;
+      --neutral-bg: #eeebe4;
+      --hero-grad: linear-gradient(135deg, #32151a 0%, #241319 55%, #1a141c 100%);
+      --shadow: 0 8px 26px rgba(32, 22, 20, 0.08);
+    }
 
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     html, body { max-width: 100%; overflow-x: hidden; }
 
     body {
-      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
       background: var(--bg-app);
       color: var(--text-main);
       min-height: 100vh;
       display: flex;
-      line-height: 1.45;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
       transition: background 0.2s ease, color 0.2s ease;
     }
 
+    .svg-i { width: 17px; height: 17px; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
     /* Sidebar */
     .sidebar {
-      width: 256px;
+      width: 252px;
       background: var(--bg-sidebar);
-      color: var(--text-on-dark);
+      color: #f4efe8;
       display: flex;
       flex-direction: column;
-      padding: 22px 14px 18px;
+      padding: 20px 14px 16px;
       flex-shrink: 0;
       position: sticky;
       top: 0;
       height: 100vh;
       overflow-y: auto;
+      border-right: 1px solid rgba(255, 255, 255, 0.06);
     }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 0 6px 18px;
-      border-bottom: 1px solid var(--nav-active);
-      margin-bottom: 14px;
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 6px 16px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); margin-bottom: 14px; }
+    .brand-mark {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, #e5b856, #b78424);
+      color: #1c1200; font-weight: 800; font-size: 19px;
+      display: grid; place-items: center; flex-shrink: 0;
     }
+    .brand-title { font-size: 15px; font-weight: 800; letter-spacing: 0.2px; }
+    .brand-sub { font-size: 11px; color: #e2b250; font-weight: 600; }
 
-    .emblem {
-      width: 46px;
-      height: 46px;
-      border-radius: 12px;
-      background: var(--gold);
-      color: var(--text-on-gold);
-      font-size: 24px;
-      font-weight: 700;
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-    }
-
-    .brand-title { font-size: 18px; font-weight: 700; }
-    .brand-sub { font-size: 11px; color: var(--gold); font-weight: 600; }
-
-    .nav { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+    .nav { display: flex; flex-direction: column; gap: 3px; flex: 1; }
     .nav-btn {
-      appearance: none;
-      border: 0;
-      background: transparent;
-      color: var(--text-on-maroon);
-      font: 600 13.5px/1.2 "Segoe UI", system-ui, sans-serif;
-      text-align: left;
-      padding: 12px 14px;
-      border-radius: 10px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-height: 44px;
+      appearance: none; border: 0; background: transparent; color: #d5cfc8;
+      font: 600 13px/1.2 inherit; text-align: left;
+      padding: 10px 12px; min-height: 41px; border-radius: 10px;
+      cursor: pointer; display: flex; align-items: center; gap: 10px;
       transition: background 0.15s ease, color 0.15s ease;
     }
-    .nav-btn:hover { background: var(--nav-hover); }
-    .nav-btn.active { background: var(--nav-active); color: #fff; }
+    .nav-btn:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
+    .nav-btn.active { background: rgba(185, 56, 72, 0.28); color: #fff; box-shadow: inset 2px 0 0 #e2b250; }
+    .nav-btn.bd-nav { margin-top: 4px; border: 1px solid rgba(226, 178, 80, 0.35); color: #f5cd75; }
+    .nav-btn.bd-nav.active { background: rgba(226, 178, 80, 0.18); color: #fff; border-color: #e2b250; }
 
-    .sidebar-target {
-      background: var(--bg-hero-tile);
-      border: 1px solid var(--nav-active);
-      border-radius: 12px;
-      padding: 12px 14px;
-      margin: 12px 0;
-    }
-    .sidebar-target-kicker { font-size: 10px; font-weight: 700; color: var(--gold); letter-spacing: 0.6px; }
-    .sidebar-target-val { font-size: 13px; font-weight: 700; margin-top: 3px; }
+    .sidebar-foot { margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.08); display: flex; flex-direction: column; gap: 10px; }
+    .target-chip { background: rgba(255, 255, 255, 0.05); border-radius: 10px; padding: 10px 12px; }
+    .target-chip .k { font-size: 9.5px; letter-spacing: 0.7px; font-weight: 700; color: #e2b250; }
+    .target-chip .v { font-size: 12px; font-weight: 700; margin-top: 2px; color: #f6f2eb; }
 
-    .theme-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 4px 6px 10px;
-      font-size: 12px;
-      color: var(--text-on-maroon);
-    }
-    .seg-mini {
-      display: inline-flex;
-      background: var(--bg-hero-tile);
-      border-radius: 8px;
-      padding: 2px;
-      border: 1px solid var(--nav-active);
-    }
-    .seg-mini button {
-      border: 0;
-      background: transparent;
-      color: var(--text-on-maroon);
-      font-size: 11px;
-      font-weight: 700;
-      padding: 6px 10px;
-      border-radius: 6px;
-      cursor: pointer;
-    }
-    .seg-mini button.active { background: var(--nav-active); color: #fff; }
-
-    .sidebar-privacy {
-      font-size: 10.5px;
-      color: var(--text-on-maroon);
-      text-align: center;
-      opacity: 0.92;
-      padding: 4px 6px 0;
-    }
+    .theme-row { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: #d0c9c2; padding: 0 2px; }
+    .seg-mini { display: inline-flex; background: rgba(255, 255, 255, 0.07); border-radius: 8px; padding: 2px; }
+    .seg-mini button { border: 0; background: transparent; color: #cfc8c0; font: 700 11px/1 inherit; padding: 6px 10px; border-radius: 6px; cursor: pointer; }
+    .seg-mini button.active { background: #302026; color: #fff; }
+    .privacy-foot { font-size: 10.5px; color: #9c9590; text-align: center; }
 
     /* Mobile Header */
     .mobile-bar {
-      display: none;
-      background: var(--bg-sidebar);
-      color: #fff;
-      padding: 10px 14px;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      position: sticky;
-      top: 0;
-      z-index: 30;
-    }
-    .mobile-brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 15px; }
-    .mobile-actions { display: flex; align-items: center; gap: 6px; }
-
-    /* Main Content */
-    .main {
-      flex: 1;
-      padding: 20px 24px 36px;
-      max-width: 1140px;
-      width: 100%;
-      margin: 0 auto;
-      min-width: 0;
+      display: none; background: rgba(17, 17, 22, 0.92); backdrop-filter: blur(10px);
+      color: #fff; padding: 10px 14px; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 40; border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
 
-    .banner {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 11px 14px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      font-size: 13px;
-      font-weight: 600;
-      margin-bottom: 14px;
-    }
-    .banner.show { display: flex; }
-    .banner.info { background: var(--info-bg); color: var(--info-text); border-color: var(--border-strong); }
-    .banner.success { background: var(--success-bg); color: var(--success-text); border-color: var(--success-bar); }
-    .banner.warning { background: var(--warning-bg); color: var(--warning-text); border-color: var(--gold); }
-    .banner.error { background: var(--danger-bg); color: var(--danger-text); border-color: var(--danger-text); }
-    .banner-close {
-      border: 0;
-      background: transparent;
-      color: inherit;
-      font-size: 16px;
-      font-weight: 700;
-      cursor: pointer;
-      padding: 2px 6px;
-      border-radius: 6px;
-      flex-shrink: 0;
-    }
-
-    .view { display: none; }
+    /* Main Layout */
+    .main { flex: 1; padding: 22px 26px 40px; max-width: 1120px; width: 100%; margin: 0 auto; min-width: 0; }
+    .view { display: none; animation: fadeIn 0.16s ease; }
     .view.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+    .toast {
+      display: none; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 11px 14px; border-radius: 10px; margin-bottom: 14px;
+      font-size: 13px; font-weight: 600; border: 1px solid var(--border-strong);
+    }
+    .toast.show { display: flex; }
+    .toast.info { background: var(--info-bg); color: var(--info-ink); }
+    .toast.ok { background: var(--ok-bg); color: var(--ok-ink); }
+    .toast.warn { background: var(--warn-bg); color: var(--warn-ink); }
+    .toast.err { background: var(--err-bg); color: var(--err-ink); }
+    .toast button { border: 0; background: transparent; color: inherit; font-weight: 700; cursor: pointer; font-size: 15px; padding: 2px 6px; }
+
+    .page-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 16px; }
+    .page-head h1 { font-size: 21px; font-weight: 800; letter-spacing: -0.2px; }
+    .page-head p { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
 
     /* Hero */
     .hero {
-      background: var(--bg-hero);
-      color: #fff;
-      border: 1px solid var(--gold);
+      background: var(--hero-grad);
+      color: #f6f2eb;
+      border: 1px solid rgba(226, 178, 80, 0.36);
       border-radius: 18px;
       padding: 24px;
       display: grid;
-      grid-template-columns: 1.35fr 1fr;
-      gap: 20px;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 22px;
       align-items: center;
       box-shadow: var(--shadow);
       margin-bottom: 16px;
     }
+    .hero-bd { grid-template-columns: 1fr; text-align: center; padding: 30px 24px; border-width: 1.5px; }
+    .hero-bd .pill-row, .hero-bd .btn-row { justify-content: center; }
+    .hero-big-clock { font-size: clamp(32px, 6vw, 56px); font-weight: 800; letter-spacing: 1px; font-variant-numeric: tabular-nums; margin: 10px 0 4px; }
 
-    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.25px;
+    .pill-row { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; }
+    .pill { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.2px; }
+    .pill-gold { background: var(--gold); color: var(--gold-on); }
+    .pill-ok { background: var(--ok-bg); color: var(--ok-ink); }
+    .pill-warn { background: var(--warn-bg); color: var(--warn-ink); }
+    .pill-info { background: var(--info-bg); color: var(--info-ink); }
+    .pill-err { background: var(--err-bg); color: var(--err-ink); }
+    .pill-neutral { background: var(--neutral-bg); color: var(--text-muted); }
+
+    .hero h1 { font-size: 23px; font-weight: 800; letter-spacing: -0.3px; margin-bottom: 4px; }
+    .hero-sub { color: #e2b250; font-size: 13px; font-weight: 700; }
+    .hero-meta { color: #d7cec5; font-size: 12.5px; margin-top: 3px; }
+    .hero-now { color: #b7ada5; font-size: 11.5px; margin: 2px 0 14px; font-variant-numeric: tabular-nums; }
+
+    .cd-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-width: 340px; width: 100%; margin: 0 auto; }
+    .cd-tile {
+      background: rgba(10, 8, 11, 0.56);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 13px 6px 11px;
+      text-align: center;
     }
-    .pill-gold { background: var(--gold); color: var(--text-on-gold); }
-    .pill-warn { background: var(--warning-bg); color: var(--warning-text); }
-    .pill-ok { background: var(--success-bg); color: var(--success-text); }
-    .pill-info { background: var(--info-bg); color: var(--info-text); }
-    .pill-danger { background: var(--danger-bg); color: var(--danger-text); }
-    .pill-neutral { background: var(--neutral-bg); color: var(--neutral-text); }
+    .cd-val { font-size: 27px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; color: #fff; }
+    .cd-lbl { font-size: 9.5px; font-weight: 700; color: #e2b250; margin-top: 6px; letter-spacing: 0.7px; }
+    .source-note { font-size: 11px; color: #cfc6be; text-align: center; margin-top: 10px; max-width: 340px; margin-left: auto; margin-right: auto; }
 
-    .hero h1 { font-size: 25px; line-height: 1.2; margin-bottom: 6px; }
-    .hero-headline { color: var(--gold); font-weight: 700; font-size: 14px; }
-    .hero-target { color: var(--text-on-maroon); font-size: 13px; margin: 3px 0 2px; }
-    .hero-now { color: var(--text-on-maroon); font-size: 11.5px; opacity: 0.88; margin-bottom: 6px; }
-    .hero-detail { color: var(--text-on-maroon); font-size: 12.5px; margin-bottom: 16px; opacity: 0.95; }
-
-    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; }
+    /* Buttons */
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .btn {
-      appearance: none;
-      border: 0;
-      border-radius: 10px;
-      padding: 10px 16px;
-      min-height: 40px;
-      font: 700 13px/1.2 "Segoe UI", system-ui, sans-serif;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      text-decoration: none;
-      transition: transform 0.08s ease, background 0.15s ease;
+      appearance: none; border: 0; border-radius: 10px; padding: 9px 15px; min-height: 40px;
+      font: 700 13px/1.2 inherit; cursor: pointer; display: inline-flex; align-items: center;
+      justify-content: center; gap: 7px; text-decoration: none;
+      transition: background 0.14s ease, transform 0.08s ease;
     }
     .btn:active { transform: translateY(1px); }
-    .btn-gold { background: var(--gold); color: var(--text-on-gold); }
+    .btn-gold { background: var(--gold); color: var(--gold-on); }
     .btn-gold:hover { background: var(--gold-hover); }
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-primary:hover { background: var(--primary-hover); }
-    .btn-outline-gold {
-      background: var(--bg-hero-tile);
-      color: #fff;
-      border: 1px solid var(--gold);
-    }
-    .btn-outline-gold:hover { background: var(--nav-active); }
+    .btn-ghost-dark { background: rgba(255, 255, 255, 0.08); color: #f6f2eb; border: 1px solid rgba(255, 255, 255, 0.18); }
+    .btn-ghost-dark:hover { background: rgba(255, 255, 255, 0.14); }
     .btn-subtle { background: var(--neutral-bg); color: var(--text-main); border: 1px solid var(--border); }
-    .btn-subtle:hover { background: var(--border); }
-    .btn-ok { background: var(--success-bg); color: var(--success-text); border: 1px solid var(--success-bar); }
-    .btn-danger { background: var(--danger-bg); color: var(--danger-text); border: 1px solid transparent; }
-    .btn-sm { padding: 7px 12px; min-height: 34px; font-size: 12px; border-radius: 8px; }
-    .btn-copied { background: var(--success-bar) !important; color: #fff !important; }
+    .btn-subtle:hover { background: var(--border-strong); }
+    .btn-ok { background: var(--ok-bg); color: var(--ok-ink); }
+    .btn-err { background: var(--err-bg); color: var(--err-ink); }
+    .btn-sm { padding: 7px 11px; min-height: 34px; font-size: 12px; border-radius: 8px; }
+    .btn-lg { padding: 13px 26px; min-height: 48px; font-size: 14.5px; border-radius: 12px; }
 
-    .countdown-wrap { display: flex; flex-direction: column; align-items: center; }
-    .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; max-width: 340px; }
-    .tile {
-      background: var(--bg-hero-tile);
-      border: 1px solid var(--nav-active);
-      border-radius: 12px;
-      padding: 14px 6px 12px;
-      text-align: center;
-    }
-    .tile-val { font-size: 28px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
-    .tile-lbl { font-size: 10px; font-weight: 700; color: var(--gold); margin-top: 6px; letter-spacing: 0.6px; }
-    .source-note { font-size: 11px; color: var(--text-on-maroon); text-align: center; margin-top: 12px; max-width: 340px; opacity: 0.92; }
-
-    /* Cards & Grids */
+    /* Cards */
     .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-bottom: 14px; }
     .card {
-      background: var(--bg-card);
+      background: var(--bg-surface);
       border: 1px solid var(--border);
-      border-radius: var(--radius);
+      border-radius: var(--r-lg);
       padding: 18px 20px;
-      box-shadow: var(--shadow);
       margin-bottom: 14px;
       min-width: 0;
     }
     .grid-2 .card { margin-bottom: 0; }
-    .card-strong { border-color: var(--border-strong); }
-    .kicker { font-size: 11px; font-weight: 700; color: var(--text-subtle); letter-spacing: 0.5px; text-transform: uppercase; }
-    .card h2 { font-size: 16px; margin-bottom: 6px; }
-    .card h3 { font-size: 14.5px; margin-bottom: 6px; }
+    .card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .kicker { font-size: 10.5px; font-weight: 700; color: var(--text-subtle); letter-spacing: 0.6px; text-transform: uppercase; }
+    .card h2 { font-size: 15.5px; font-weight: 700; }
     .muted { color: var(--text-muted); font-size: 12.5px; }
     .subtle { color: var(--text-subtle); font-size: 11.5px; }
-    .card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
 
-    .view-header { margin-bottom: 14px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px; }
-    .view-header h1 { font-size: 22px; margin-bottom: 3px; }
-
-    /* Progress bar */
-    .progress-track { height: 12px; background: var(--neutral-bg); border-radius: 999px; overflow: hidden; margin: 10px 0 8px; }
-    .progress-fill { height: 100%; background: var(--success-bar); width: 0%; transition: width 0.25s ease; }
-
-    /* Preferred dates summary rows */
-    .pref-date-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 8px 11px;
-      border-radius: 9px;
-      background: var(--bg-card-alt);
-      border: 1px solid var(--border);
-      margin-bottom: 6px;
-      font-size: 12.5px;
-    }
-    .pref-date-row.primary { background: var(--gold-soft-bg); border-color: var(--gold); font-weight: 700; }
-    .pref-date-row:last-child { margin-bottom: 0; }
-    .pref-rank { font-size: 11px; font-weight: 700; color: var(--text-subtle); min-width: 74px; }
-    .pref-date-row.primary .pref-rank { color: var(--gold-soft-text); }
-
-    /* Booking Status Timeline */
-    .timeline-steps {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 8px;
-      margin: 10px 0 10px;
-    }
-    .tl-step {
-      appearance: none;
-      border: 1px solid var(--border);
-      background: var(--bg-card-alt);
-      color: var(--text-muted);
-      border-radius: 10px;
-      padding: 10px 8px;
-      min-height: 44px;
-      font: 700 12px/1.2 "Segoe UI", system-ui, sans-serif;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      text-align: center;
-      transition: background 0.15s ease, border-color 0.15s ease;
-    }
-    .tl-step:hover { border-color: var(--gold); }
-    .tl-step.done { background: var(--success-bg); color: var(--success-text); border-color: var(--success-bar); }
-    .tl-step.active { background: var(--primary); color: #fff; border-color: var(--gold); }
-    .tl-step.retrying { border-color: var(--gold); }
-    .tl-history { font-size: 11.5px; color: var(--text-muted); margin-top: 4px; }
+    .progress-track { height: 9px; background: var(--neutral-bg); border-radius: 999px; overflow: hidden; margin: 10px 0 8px; }
+    .progress-fill { height: 100%; background: var(--ok-bar); width: 0%; transition: width 0.25s ease; }
 
     /* Forms */
-    .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .form-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
     .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
     .field-full { grid-column: 1 / -1; }
-    label { font-size: 12px; font-weight: 700; color: var(--text-main); }
+    label { font-size: 11.5px; font-weight: 700; color: var(--text-muted); }
     input[type="text"], input[type="date"], input[type="time"], select, textarea {
-      width: 100%;
-      padding: 9px 11px;
-      min-height: 40px;
-      border-radius: 8px;
-      border: 1px solid var(--border-strong);
-      background: var(--bg-input);
-      color: var(--text-main);
-      font: 500 13px/1.3 "Segoe UI", system-ui, sans-serif;
+      width: 100%; padding: 9px 11px; min-height: 39px; border-radius: var(--r-sm);
+      border: 1px solid var(--border-strong); background: var(--bg-input);
+      color: var(--text-main); font: 500 13px/1.3 inherit;
     }
-    textarea { min-height: 86px; resize: vertical; }
+    textarea { min-height: 78px; resize: vertical; }
     input:focus, select:focus, textarea:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+    .check-row { display: flex; align-items: center; gap: 9px; font-size: 12.5px; cursor: pointer; margin: 6px 0; }
+    .check-row input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--gold); cursor: pointer; flex-shrink: 0; }
 
-    .pilgrim-seg { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
-    .pilgrim-seg button {
-      border: 1px solid var(--border-strong);
-      background: var(--neutral-bg);
-      color: var(--text-main);
-      font-weight: 700;
-      font-size: 14px;
-      min-height: 42px;
-      border-radius: 9px;
-      cursor: pointer;
+    /* Lists */
+    .list-row {
+      background: var(--bg-surface-2); border: 1px solid var(--border);
+      border-radius: var(--r-md); padding: 11px 13px; margin-bottom: 8px;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
     }
-    .pilgrim-seg button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .list-row:last-child { margin-bottom: 0; }
+    .list-row.top-choice { background: var(--gold-soft); border-color: rgba(226, 178, 80, 0.45); }
+    .list-row.done { background: var(--ok-bg); border-color: rgba(47, 189, 116, 0.35); }
+    .list-body { flex: 1; min-width: 180px; }
+    .list-title { font-size: 13px; font-weight: 700; }
+    .list-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+    .rank-num {
+      width: 30px; height: 30px; border-radius: 8px; font-size: 12px; font-weight: 800;
+      display: grid; place-items: center; background: var(--neutral-bg); color: var(--text-main); flex-shrink: 0;
+    }
+    .list-row.top-choice .rank-num { background: var(--gold); color: var(--gold-on); }
 
-    .rank-row { display: grid; grid-template-columns: 100px 170px 1fr; gap: 8px; align-items: center; margin-bottom: 8px; }
+    /* Empty state */
+    .empty-state { text-align: center; padding: 26px 16px; color: var(--text-subtle); font-size: 13px; background: var(--bg-surface-2); border-radius: var(--r-md); border: 1px dashed var(--border-strong); }
 
-    /* Unified Pilgrim Sheet */
-    .group-seg { display: inline-flex; gap: 4px; background: var(--neutral-bg); padding: 3px; border-radius: 9px; }
-    .group-seg button {
-      border: 0;
-      background: transparent;
-      color: var(--text-main);
-      font-size: 12px;
-      font-weight: 700;
-      padding: 7px 12px;
-      border-radius: 7px;
-      cursor: pointer;
+    /* 8-step Booking Progress Timeline */
+    .timeline-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; }
+    .tl-btn {
+      appearance: none; border: 1px solid var(--border); background: var(--bg-surface-2);
+      color: var(--text-muted); border-radius: 10px; padding: 10px 8px; min-height: 44px;
+      font: 700 11.5px/1.25 inherit; cursor: pointer; display: flex; align-items: center;
+      justify-content: center; gap: 6px; text-align: center;
+      transition: border-color 0.14s ease, background 0.14s ease;
     }
-    .group-seg button.active { background: var(--primary); color: #fff; }
+    .tl-btn:hover { border-color: var(--gold); }
+    .tl-btn.done { background: var(--ok-bg); color: var(--ok-ink); border-color: rgba(47, 189, 116, 0.45); }
+    .tl-btn.active { background: var(--primary); color: #fff; border-color: var(--gold); }
 
-    .pilgrim-card {
-      background: var(--bg-card-alt);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px;
-      margin-bottom: 8px;
-    }
-    .pilgrim-row {
-      display: grid;
-      grid-template-columns: 38px 1fr auto 74px auto 116px auto;
-      gap: 6px;
-      align-items: center;
-    }
-    .pilgrim-id-row {
-      display: grid;
-      grid-template-columns: 38px 1fr auto 148px;
-      gap: 6px;
-      align-items: center;
-      margin-top: 6px;
-    }
-    .pilgrim-id-row input[type="password"], .pilgrim-id-row input[type="text"] {
-      padding: 7px 10px;
-      min-height: 36px;
-      font-size: 12.5px;
-    }
-    .p-badge {
-      display: inline-grid;
-      place-items: center;
-      width: 34px;
-      height: 34px;
-      border-radius: 8px;
-      background: var(--gold);
-      color: var(--text-on-gold);
-      font-weight: 800;
-      font-size: 12px;
-    }
-    .audit-box {
-      display: none;
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-size: 12.5px;
-      margin-top: 8px;
-      border: 1px solid var(--border);
-      white-space: pre-line;
-    }
-    .audit-box.show { display: block; }
-    .audit-box.ok { background: var(--success-bg); color: var(--success-text); border-color: var(--success-bar); }
-    .audit-box.warn { background: var(--warning-bg); color: var(--warning-text); border-color: var(--gold); }
-    .audit-box.err { background: var(--danger-bg); color: var(--danger-text); border-color: var(--danger-text); }
-
-    .notice-box {
-      border-radius: 12px;
-      padding: 12px 15px;
-      font-size: 12.5px;
-      margin-bottom: 14px;
-      border: 1px solid var(--gold);
-      background: var(--gold-soft-bg);
-      color: var(--gold-soft-text);
-    }
-    .notice-box.info {
-      background: var(--info-bg);
-      color: var(--info-text);
-      border-color: var(--border-strong);
-    }
-
-    /* Checklist */
+    /* Filters */
     .filter-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-    .filter-chip {
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 7px 12px;
-      font-size: 11.5px;
-      font-weight: 700;
-      background: var(--neutral-bg);
-      color: var(--text-main);
-      cursor: pointer;
+    .chip {
+      border: 1px solid var(--border); background: var(--neutral-bg); color: var(--text-main);
+      font: 700 11.5px/1 inherit; padding: 7px 12px; border-radius: 999px; cursor: pointer; white-space: nowrap;
     }
-    .filter-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
-    .chk-group-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
-    .chk-group-title { font-size: 11px; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.5px; }
-    .chk-item {
-      background: var(--bg-card-alt);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px 13px;
-      margin-bottom: 8px;
-      display: flex;
-      gap: 10px;
-      align-items: flex-start;
-      transition: background 0.15s ease, border-color 0.15s ease;
-    }
-    .chk-item.done { background: var(--success-bg); border-color: var(--success-bar); }
-    .chk-item:last-child { margin-bottom: 0; }
-    .chk-item input[type="checkbox"] {
-      width: 19px;
-      height: 19px;
-      accent-color: var(--success-bar);
-      margin-top: 2px;
-      flex-shrink: 0;
-      cursor: pointer;
-    }
-    .chk-body { flex: 1; min-width: 0; }
-    .chk-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; }
-    .chk-title { font-weight: 700; font-size: 13px; cursor: pointer; }
-    .chk-item.done .chk-title { color: var(--success-text); }
-    .chk-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
-
-    /* Reminders */
-    .switch-row { display: flex; align-items: center; gap: 10px; margin: 9px 0; font-size: 13px; cursor: pointer; }
-    .switch-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer; flex-shrink: 0; }
     .offset-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 14px; margin: 8px 0 12px; }
-    .qh-box {
-      background: var(--bg-card-alt);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 14px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-      margin: 10px 0 16px;
+    .qh-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: var(--bg-surface-2); border-radius: var(--r-md); padding: 10px 14px; margin: 10px 0 14px; }
+    .qh-bar input[type="time"] { width: 120px; }
+
+    .notice { border-radius: var(--r-md); padding: 11px 14px; font-size: 12.5px; margin-bottom: 14px; border: 1px solid var(--border-strong); background: var(--info-bg); color: var(--info-ink); }
+    .notice.warn { background: var(--warn-bg); color: var(--warn-ink); border-color: rgba(226, 178, 80, 0.45); }
+
+    .audit-box { display: none; border-radius: var(--r-md); padding: 11px 14px; font-size: 12.5px; margin-bottom: 12px; white-space: pre-line; }
+    .audit-box.show { display: block; }
+    .audit-box.ok { background: var(--ok-bg); color: var(--ok-ink); }
+    .audit-box.warn { background: var(--warn-bg); color: var(--warn-ink); }
+    .audit-box.err { background: var(--err-bg); color: var(--err-ink); }
+
+    /* Print sheet */
+    .print-only { display: none; }
+    @media print {
+      .sidebar, .mobile-bar, .toast, .btn, .no-print { display: none !important; }
+      body { background: #fff !important; color: #000 !important; display: block; }
+      .main { max-width: 100%; padding: 0; }
+      .view { display: none !important; }
+      .print-only { display: block !important; font-family: "Segoe UI", sans-serif; color: #000; padding: 16px; }
+      .print-only h1 { font-size: 18px; margin-bottom: 6px; }
+      .print-only h2 { font-size: 13px; margin: 14px 0 6px; border-bottom: 1px solid #bbb; padding-bottom: 3px; }
+      .print-only table { width: 100%; border-collapse: collapse; font-size: 12px; }
+      .print-only th, .print-only td { border: 1px solid #ccc; padding: 6px 8px; text-align: left; }
     }
-    .qh-box input[type="time"] { width: 122px; }
 
-    .log-item {
-      background: var(--bg-card-alt);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 10px 12px;
-      margin-bottom: 8px;
-    }
-    .log-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; font-size: 12px; font-weight: 700; }
-    .log-msg { font-size: 11.5px; color: var(--text-muted); margin-top: 3px; }
-
-    .accent-bar { height: 4px; border-radius: 4px; margin: -18px -20px 14px; }
-    .accent-success { background: var(--success-bar); }
-    .accent-info { background: var(--info-text); }
-    .accent-gold { background: var(--gold); }
-    .bullet-list { list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--text-muted); }
-
-    /* Responsive Breakpoints */
-    @media (max-width: 960px) {
-      .hero { grid-template-columns: 1fr; padding: 20px; }
+    /* Responsive */
+    @media (max-width: 980px) {
+      .hero { grid-template-columns: 1fr; }
       .grid-2 { grid-template-columns: 1fr; }
-      .timeline-steps { grid-template-columns: repeat(3, 1fr); }
+      .form-grid-3 { grid-template-columns: repeat(2, 1fr); }
     }
-
     @media (max-width: 820px) {
       body { flex-direction: column; }
-      .sidebar {
-        display: none;
-        width: 100%;
-        height: auto;
-        position: static;
-        padding: 14px;
-      }
+      .sidebar { display: none; width: 100%; height: auto; position: static; }
       .sidebar.open { display: flex; }
       .mobile-bar { display: flex; }
-      .main { padding: 14px 12px 30px; }
-      .form-grid { grid-template-columns: 1fr; }
-      .offset-grid { grid-template-columns: 1fr; }
-      .rank-row { grid-template-columns: 1fr; }
-      .pilgrim-row { grid-template-columns: 38px 1fr auto; }
-      .pilgrim-id-row { grid-template-columns: 38px 1fr auto; }
-      .pilgrim-row [data-pgender],
-      .pilgrim-row [data-page],
-      .pilgrim-row [data-copyage] { grid-column: auto; }
+      .main { padding: 14px 12px 32px; }
+      .form-grid, .form-grid-3, .offset-grid { grid-template-columns: 1fr; }
+      .timeline-grid { grid-template-columns: repeat(2, 1fr); }
     }
-
-    @media (max-width: 520px) {
+    @media (max-width: 500px) {
       .hero { padding: 16px; }
-      .hero h1 { font-size: 20px; }
-      .tile { padding: 10px 4px; }
-      .tile-val { font-size: 22px; }
-      .timeline-steps { grid-template-columns: repeat(2, 1fr); }
-      .pilgrim-seg { grid-template-columns: repeat(3, 1fr); }
+      .hero h1 { font-size: 19px; }
+      .cd-val { font-size: 21px; }
       .btn-row .btn { flex: 1 1 100%; }
       .filter-bar { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
-      .filter-chip { white-space: nowrap; }
     }
   </style>
 </head>
 <body>
   <div class="mobile-bar">
-    <div class="mobile-brand">
-      <span style="display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--gold);color:var(--text-on-gold);">ॐ</span>
-      <span>TTD ₹300 Assistant</span>
+    <div style="display:flex;align-items:center;gap:9px;font-weight:800;font-size:14.5px;">
+      <span style="display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--gold);color:var(--gold-on);">ॐ</span>
+      <span>TTDBOT 2.0</span>
     </div>
-    <div class="mobile-actions">
-      <button class="btn btn-sm btn-outline-gold" type="button" id="mobileThemeBtn" aria-label="Toggle theme">🌙</button>
-      <button class="btn btn-sm btn-outline-gold" type="button" id="menuToggle" aria-expanded="false">Menu ☰</button>
+    <div style="display:flex;gap:6px;">
+      <button class="btn btn-sm btn-ghost-dark" type="button" id="mobileThemeBtn" aria-label="Toggle theme">Theme</button>
+      <button class="btn btn-sm btn-ghost-dark" type="button" id="menuToggle" aria-expanded="false">Menu</button>
     </div>
   </div>
 
   <aside class="sidebar" id="sidebar">
     <div class="brand">
-      <div class="emblem">ॐ</div>
+      <div class="brand-mark">ॐ</div>
       <div>
-        <div class="brand-title">TTD ₹300</div>
-        <div class="brand-sub">Darshan Assistant</div>
+        <div class="brand-title">TTDBOT 2.0</div>
+        <div class="brand-sub">₹300 Darshan Companion</div>
       </div>
     </div>
 
-    <nav class="nav" aria-label="Main navigation">
-      <button class="nav-btn active" type="button" data-view="dashboard">🏠 <span>Dashboard</span></button>
-      <button class="nav-btn" type="button" data-view="pilgrims">👥 <span>Pilgrim Sheet</span></button>
-      <button class="nav-btn" type="button" data-view="preparation">🧳 <span>Preparation &amp; Dates</span></button>
-      <button class="nav-btn" type="button" data-view="checklist">☑ <span>Checklist</span></button>
-      <button class="nav-btn" type="button" data-view="reminders">🔔 <span>Reminders &amp; Sync</span></button>
-      <button class="nav-btn" type="button" data-view="about">🛡 <span>Privacy &amp; Official Links</span></button>
+    <nav class="nav" aria-label="Primary navigation">
+      <button class="nav-btn active" type="button" data-view="dashboard">
+        <svg class="svg-i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span>Command Center</span>
+      </button>
+      <button class="nav-btn bd-nav" type="button" data-view="bookingday">
+        <svg class="svg-i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <span>Booking Day Mode</span>
+      </button>
+      <button class="nav-btn" type="button" data-view="pilgrims">
+        <svg class="svg-i" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>Pilgrim Manager</span>
+      </button>
+      <button class="nav-btn" type="button" data-view="dates">
+        <svg class="svg-i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        <span>Date Priorities</span>
+      </button>
+      <button class="nav-btn" type="button" data-view="checklist">
+        <svg class="svg-i" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span>Checklist</span>
+      </button>
+      <button class="nav-btn" type="button" data-view="reminders">
+        <svg class="svg-i" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span>Reminders &amp; Sync</span>
+      </button>
+      <button class="nav-btn" type="button" data-view="about">
+        <svg class="svg-i" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span>Privacy &amp; Compliance</span>
+      </button>
     </nav>
 
-    <div class="sidebar-target">
-      <div class="sidebar-target-kicker">ACTIVE TARGET</div>
-      <div class="sidebar-target-val">₹300 Special Entry<br />March 2027</div>
-    </div>
-
-    <div class="theme-row">
-      <span>Theme</span>
-      <div class="seg-mini" role="group" aria-label="Theme selector">
-        <button type="button" id="themeLight" class="active">Light</button>
-        <button type="button" id="themeDark">Dark</button>
+    <div class="sidebar-foot">
+      <div class="target-chip">
+        <div class="k">ACTIVE TARGET</div>
+        <div class="v">₹300 Special Entry • March 2027</div>
       </div>
+      <div class="theme-row">
+        <span>Theme</span>
+        <div class="seg-mini">
+          <button type="button" id="themeDark" class="active">Dark</button>
+          <button type="button" id="themeLight">Light</button>
+        </div>
+      </div>
+      <div class="privacy-foot">Zero Aadhaar, passport, OTP,<br />password or payment storage.</div>
     </div>
-
-    <div class="sidebar-privacy">🔒 No Aadhaar, passport, OTP,<br />password or payment stored.</div>
   </aside>
 
   <main class="main">
-    <div class="banner" id="banner" role="status" aria-live="polite">
-      <span id="bannerText"></span>
-      <button class="banner-close" type="button" id="bannerClose" aria-label="Dismiss notification">✕</button>
+    <div class="toast" id="toast" role="status" aria-live="polite">
+      <span id="toastText"></span>
+      <button type="button" id="toastClose" aria-label="Dismiss">✕</button>
     </div>
 
-    <!-- DASHBOARD -->
+    <!-- 1. COMMAND CENTER -->
     <section class="view active" id="view-dashboard">
       <div class="hero">
         <div>
           <div class="pill-row">
-            <span class="pill pill-gold">MARCH 2027 TARGET</span>
-            <span class="pill pill-warn" id="verifyBadge">Unverified Reference</span>
+            <span class="pill pill-gold">MARCH 2027</span>
+            <span class="pill pill-neutral" id="verifyBadge">Schedule Not Set</span>
           </div>
-          <h1>₹300 Special Entry Darshan (SED)</h1>
-          <div class="hero-headline" id="heroHeadline">Countdown to Target Quota Release</div>
-          <div class="hero-target" id="heroTarget">Target Release: --</div>
-          <div class="hero-now" id="heroCurrentIst">Current IST: --</div>
-          <div class="hero-detail" id="heroDetail">Loading IST countdown…</div>
+          <h1>₹300 Special Entry Darshan</h1>
+          <div class="hero-sub" id="heroHeadline">Release Schedule Not Yet Confirmed</div>
+          <div class="hero-meta" id="heroTarget">Target Release: Not set</div>
+          <div class="hero-now" id="heroNowIst">Current IST: --</div>
           <div class="btn-row">
-            <a class="btn btn-gold" id="heroPortalLink" href="https://ttdevasthanams.ap.gov.in/" target="_blank" rel="noopener noreferrer">Open Official TTD Portal ↗</a>
-            <button class="btn btn-outline-gold" type="button" data-goto="reminders">Edit Schedule</button>
+            <a class="btn btn-gold" href="https://ttdevasthanams.ap.gov.in/" target="_blank" rel="noopener noreferrer">Open Official TTD Portal ↗</a>
+            <button class="btn btn-primary" type="button" data-goto="bookingday">Booking Day Mode</button>
+            <button class="btn btn-ghost-dark" type="button" data-goto="reminders">Set Schedule</button>
           </div>
         </div>
-        <div class="countdown-wrap">
-          <div class="tiles">
-            <div class="tile"><div class="tile-val" id="cdDays">--</div><div class="tile-lbl">DAYS</div></div>
-            <div class="tile"><div class="tile-val" id="cdHours">--</div><div class="tile-lbl">HOURS</div></div>
-            <div class="tile"><div class="tile-val" id="cdMins">--</div><div class="tile-lbl">MINS</div></div>
-            <div class="tile"><div class="tile-val" id="cdSecs">--</div><div class="tile-lbl">SECS</div></div>
+        <div>
+          <div class="cd-tiles">
+            <div class="cd-tile"><div class="cd-val" id="cdDays">--</div><div class="cd-lbl">DAYS</div></div>
+            <div class="cd-tile"><div class="cd-val" id="cdHours">--</div><div class="cd-lbl">HOURS</div></div>
+            <div class="cd-tile"><div class="cd-val" id="cdMins">--</div><div class="cd-lbl">MINS</div></div>
+            <div class="cd-tile"><div class="cd-val" id="cdSecs">--</div><div class="cd-lbl">SECS</div></div>
           </div>
           <div class="source-note" id="sourceNote"></div>
         </div>
@@ -732,23 +473,23 @@
       <div class="grid-2">
         <div class="card">
           <div class="card-head" style="margin-bottom:4px;">
-            <div class="kicker">Booking Readiness</div>
+            <span class="kicker">Preparation Progress</span>
             <span class="pill pill-warn" id="dashReadyPill">0%</span>
           </div>
-          <h2 id="dashReadinessTitle" style="font-size:19px;">0 / 9 Required Ready</h2>
-          <div class="progress-track"><div class="progress-fill" id="dashProgressFill"></div></div>
-          <p class="muted" id="dashReadinessSub" style="margin-bottom:8px;"></p>
-          <p style="font-size:12.5px;font-weight:700;color:var(--primary);margin-bottom:12px;" id="dashGroupLine"></p>
+          <h2 id="dashReadyTitle" style="font-size:19px;">0 / 9 Required Ready</h2>
+          <div class="progress-track"><div class="progress-fill" id="dashReadyBar"></div></div>
+          <p class="muted" id="dashReadySub" style="margin-bottom:6px;"></p>
+          <p style="font-size:12.5px;font-weight:700;color:var(--gold-ink);margin-bottom:12px;" id="dashPilgrimCount"></p>
           <div class="btn-row">
-            <button class="btn btn-primary btn-sm" type="button" data-goto="checklist">Open Checklist →</button>
-            <button class="btn btn-subtle btn-sm" type="button" data-goto="pilgrims">Pilgrim Sheet →</button>
+            <button class="btn btn-primary btn-sm" type="button" data-goto="checklist">Checklist →</button>
+            <button class="btn btn-subtle btn-sm" type="button" data-goto="pilgrims">Pilgrim Manager →</button>
           </div>
         </div>
 
         <div class="card">
           <div class="card-head">
-            <div class="kicker">Preferred March 2027 Dates</div>
-            <button class="btn btn-subtle btn-sm" type="button" data-goto="preparation">Edit Dates →</button>
+            <span class="kicker">Preferred &amp; Backup Dates</span>
+            <button class="btn btn-subtle btn-sm" type="button" data-goto="dates">Manage Dates →</button>
           </div>
           <div id="dashDatesList"></div>
         </div>
@@ -756,172 +497,196 @@
 
       <div class="card">
         <div class="card-head">
-          <div>
-            <div class="kicker">Booking Status Timeline (Manual Updates Only)</div>
-          </div>
-          <select id="quickStatus" aria-label="Booking status" style="max-width:260px;"></select>
+          <span class="kicker">Booking Progress Tracker (Manual Updates Only)</span>
+          <select id="quickStatus" aria-label="Booking progress status" style="max-width:255px;"></select>
         </div>
-        <div class="timeline-steps" id="statusTimeline"></div>
-        <p class="tl-history" id="statusHistoryLine"></p>
+        <div class="timeline-grid" id="dashTimeline"></div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;">
+          <input type="text" id="confRefInput" placeholder="Optional non-sensitive confirmation ref (never OTP/card/Aadhaar)" style="flex:1;min-width:220px;" />
+          <button class="btn btn-subtle btn-sm" type="button" id="saveConfRefBtn">Save Ref</button>
+        </div>
+        <p class="subtle" id="statusHistoryLine" style="margin-top:8px;"></p>
       </div>
 
-      <div class="card card-strong">
-        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:8px;">
-          <span class="pill pill-info">MANUAL VERIFICATION REQUIRED</span>
-          <h3 style="margin:0;">Live Availability Check Unavailable (No Authorized API)</h3>
+      <div class="grid-2">
+        <div class="card">
+          <div class="kicker" style="margin-bottom:6px;">Notification Status</div>
+          <p class="muted" id="dashNotifSub" style="margin-bottom:12px;"></p>
+          <button class="btn btn-subtle btn-sm" type="button" data-goto="reminders">Configure Reminders &amp; Desktop App →</button>
         </div>
-        <p class="muted" style="margin-bottom:12px;">
-          TTD does not publish an authorized public API for automated ticket availability checks. This assistant never scrapes private endpoints or bypasses queues, OTPs, CAPTCHAs, or rate limits. Open the official portal directly to check March 2027 slots.
-        </p>
-        <div class="btn-row">
-          <a class="btn btn-primary btn-sm" href="https://ttdevasthanams.ap.gov.in/" target="_blank" rel="noopener noreferrer">Check Booking Portal (ttdevasthanams.ap.gov.in)</a>
-          <a class="btn btn-subtle btn-sm" href="https://www.tirumala.org/" target="_blank" rel="noopener noreferrer">Official Notices (tirumala.org)</a>
+        <div class="card">
+          <div class="kicker" style="margin-bottom:6px;color:var(--info-ink);">Availability Limitation</div>
+          <p class="muted" style="margin-bottom:12px;">No authorized public TTD API exists for live ticket polling. Availability is never fabricated — verify March 2027 slots directly on <strong>ttdevasthanams.ap.gov.in</strong>.</p>
+          <div class="btn-row">
+            <a class="btn btn-primary btn-sm" href="https://ttdevasthanams.ap.gov.in/" target="_blank" rel="noopener noreferrer">Official Portal ↗</a>
+            <a class="btn btn-subtle btn-sm" href="https://www.tirumala.org/" target="_blank" rel="noopener noreferrer">tirumala.org ↗</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. BOOKING DAY MODE -->
+    <section class="view" id="view-bookingday">
+      <div class="page-head">
+        <div>
+          <h1 style="color:var(--gold-ink);">Booking Day Mode — March 2027</h1>
+          <p>Focused, high-contrast command view for quota release time.</p>
+        </div>
+        <button class="btn btn-subtle btn-sm" type="button" data-goto="dashboard">Exit Booking Day Mode</button>
+      </div>
+
+      <div class="hero hero-bd">
+        <div>
+          <div class="pill-row">
+            <span class="pill pill-gold">₹300 SPECIAL ENTRY DARSHAN</span>
+            <span class="pill pill-neutral" id="bdVerifyBadge">Schedule Not Set</span>
+          </div>
+          <div class="hero-big-clock" id="bdBigClock">-- : -- : -- : --</div>
+          <div class="hero-meta" id="bdSubLine"></div>
+          <div class="btn-row" style="margin-top:18px;">
+            <a class="btn btn-gold btn-lg" href="https://ttdevasthanams.ap.gov.in/" target="_blank" rel="noopener noreferrer">Open Official TTD Portal ↗</a>
+          </div>
         </div>
       </div>
 
       <div class="grid-2">
         <div class="card">
-          <h3>Next Reminder</h3>
-          <p class="muted" id="dashNotifSub" style="margin-bottom:12px;"></p>
-          <button class="btn btn-subtle btn-sm" type="button" data-goto="reminders">Manage Reminders &amp; Desktop Sync →</button>
+          <div class="kicker" style="color:var(--gold-ink);margin-bottom:8px;">Ordered Acceptable Dates</div>
+          <div id="bdDatesList"></div>
         </div>
         <div class="card">
-          <h3>Safe, Manual-First Flow</h3>
-          <ul class="bullet-list" style="margin-bottom:12px;">
-            <li>• Focused exclusively on March 2027 ₹300 Special Entry Darshan.</li>
-            <li>• Zero Aadhaar, passport, OTP, password, or payment data collected.</li>
-            <li>• No automated copy-paste queue, submission, or CAPTCHA/queue bypass.</li>
-          </ul>
-          <button class="btn btn-subtle btn-sm" type="button" data-goto="about">Review Privacy &amp; Rules →</button>
+          <div class="kicker" style="color:var(--gold-ink);margin-bottom:8px;">Selected Pilgrims &amp; Readiness</div>
+          <p id="bdPilgrimSummary" style="font-size:13px;margin-bottom:8px;"></p>
+          <p class="muted" id="bdChecklistSummary" style="margin-bottom:6px;"></p>
+          <p class="subtle" id="bdNotifSummary"></p>
         </div>
+      </div>
+
+      <div class="card">
+        <div class="kicker" style="margin-bottom:6px;">Manual Booking Progress Tracker</div>
+        <div class="timeline-grid" id="bdTimeline"></div>
       </div>
     </section>
 
-    <!-- UNIFIED PILGRIM SHEET -->
+    <!-- 3. SMART PILGRIM MANAGER -->
     <section class="view" id="view-pilgrims">
-      <div class="view-header">
+      <div class="page-head">
         <div>
-          <h1>Pilgrim Sheet (Session RAM Only)</h1>
-          <p class="muted">Organize non-sensitive pilgrim names, ages &amp; genders for manual entry on the official TTD website.</p>
+          <h1>Smart Pilgrim Manager</h1>
+          <p>Organize family groups and track readiness without collecting Aadhaar, passport, OTP, password, or payment numbers.</p>
         </div>
-        <a class="btn btn-gold btn-sm" href="https://ttdevasthanams.ap.gov.in/" target="_blank" rel="noopener noreferrer">Open Official TTD Portal ↗</a>
+        <div class="btn-row">
+          <button class="btn btn-ok btn-sm" type="button" id="validatePilgrimsBtn">Validate Selected</button>
+          <button class="btn btn-gold btn-sm" type="button" id="printSheetBtn">Printable Prep Sheet</button>
+        </div>
       </div>
 
-      <div class="notice-box info">
-        🔒 <strong>Volatile RAM Only — Never Stored:</strong> Names, ages, genders, and optional masked <strong>Aadhaar / Photo ID</strong> numbers stay strictly in this tab's memory (never saved to <code>localStorage</code>, JSON export, or any server; wiped on refresh/close). Clear clipboard history (<code>Win + V</code>) after booking if you copy an ID number.
+      <div class="notice warn">
+        <strong>Strict privacy:</strong> Only non-sensitive <strong>Name, Age, Gender, Family Group</strong>, and an offline ID-ready checkbox are saved locally. Never enter Aadhaar numbers, passport numbers, passwords, OTPs, or payment details.
       </div>
 
       <div class="card">
-        <div class="card-head">
-          <h2 style="margin:0;">Group Profiles &amp; Pilgrim Details</h2>
-          <span class="pill pill-warn">RAM ONLY • NOT SAVED</span>
-        </div>
-
-        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px;">
-          <span class="muted" style="font-weight:700;">Profile:</span>
-          <div class="group-seg" id="groupTabs"></div>
-          <span class="subtle">(Up to 6 pilgrims per ₹300 booking — verify current TTD limit)</span>
-        </div>
-
-        <div id="pilgrimRows"></div>
-        <div class="audit-box" id="auditBox"></div>
-
-        <div class="btn-row" style="margin-top:12px;justify-content:space-between;">
-          <div class="btn-row">
-            <button class="btn btn-primary btn-sm" type="button" id="addPilgrimBtn">+ Add Pilgrim</button>
-            <button class="btn btn-ok btn-sm" type="button" id="validateAllBtn">✓ Validate Details</button>
-            <button class="btn btn-subtle btn-sm" type="button" id="syncPrepCountBtn">Sync Prep Count</button>
-            <button class="btn btn-subtle btn-sm" type="button" id="toggleShowIdsBtn">Show / Hide IDs</button>
+        <h2 id="pFormTitle" style="margin-bottom:10px;">Add Pilgrim</h2>
+        <div class="form-grid-3">
+          <div class="field">
+            <label for="pName">Full Name (match offline photo ID)</label>
+            <input type="text" id="pName" placeholder="e.g., Rama Rao" />
           </div>
-          <button class="btn btn-danger btn-sm" type="button" id="clearSessionBtn">Clear Session</button>
+          <div class="field">
+            <label for="pAge">Age (1–120)</label>
+            <input type="text" id="pAge" inputmode="numeric" maxlength="3" placeholder="e.g., 35" />
+          </div>
+          <div class="field">
+            <label for="pGroup">Family Group</label>
+            <input type="text" id="pGroup" value="Family" placeholder="e.g., Parents, Friends" />
+          </div>
+          <div class="field">
+            <label for="pGender">Gender</label>
+            <select id="pGender"></select>
+          </div>
+          <div class="field">
+            <label for="pIdType">Offline ID Proof Type (label only)</label>
+            <select id="pIdType"></select>
+          </div>
+          <div class="field" style="justify-content:flex-end;">
+            <label class="check-row" style="margin-bottom:6px;">
+              <input type="checkbox" id="pIdReady" />
+              <span>Original ID ready offline</span>
+            </label>
+          </div>
         </div>
+        <div class="btn-row" style="margin-top:12px;">
+          <button class="btn btn-primary btn-sm" type="button" id="pSaveBtn">Add Pilgrim</button>
+          <button class="btn btn-subtle btn-sm" type="button" id="pCancelBtn" style="display:none;">Cancel Edit</button>
+        </div>
+      </div>
+
+      <div class="audit-box" id="pilgrimAuditBox"></div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 id="pilgrimCountTitle">0 Pilgrims (0 Selected)</h2>
+          <div class="filter-bar" id="groupFilterBar" style="margin:0;"></div>
+        </div>
+        <div id="pilgrimList"></div>
       </div>
     </section>
 
-    <!-- PREPARATION & DATES -->
-    <section class="view" id="view-preparation">
-      <div class="view-header">
+    <!-- 4. INTELLIGENT DATE PRIORITY SYSTEM -->
+    <section class="view" id="view-dates">
+      <div class="page-head">
         <div>
-          <h1>Preparation &amp; Preferred Dates — March 2027</h1>
-          <p class="muted">Plan your pilgrim count, travel preferences, and ranked March 2027 backup dates in advance.</p>
+          <h1>Date Priority System — March 2027</h1>
+          <p>Rank preferred and backup dates. Availability is never assumed without an official source.</p>
         </div>
-      </div>
-
-      <div class="notice-box">
-        🔒 <strong>Privacy safeguard:</strong> Do NOT enter Aadhaar numbers, passport numbers, passwords, OTPs, or payment details in any field.
       </div>
 
       <div class="card">
-        <div class="card-head">
-          <label style="font-size:13px;">Number of Pilgrims (₹300 Special Entry Darshan)</label>
-          <span class="pill pill-ok" id="costBadge">Estimated Base Ticket Fee: ₹600</span>
-        </div>
-        <div class="pilgrim-seg" id="pilgrimSeg" style="margin-bottom:6px;"></div>
-        <p class="subtle" style="margin-bottom:16px;">Verify the current maximum pilgrims allowed per transaction on the official TTD portal before booking.</p>
-
-        <div class="form-grid">
+        <h2 style="margin-bottom:10px;">Add Preferred or Backup Date</h2>
+        <div class="form-grid-3">
           <div class="field">
-            <label for="prefStart">Preferred Start Date</label>
-            <input type="date" id="prefStart" />
+            <label for="dpDate">Date</label>
+            <input type="date" id="dpDate" />
           </div>
           <div class="field">
-            <label for="prefEnd">Preferred End Date</label>
-            <input type="date" id="prefEnd" />
+            <label for="dpSlot">Time Slot Preference</label>
+            <select id="dpSlot"></select>
           </div>
           <div class="field">
-            <label for="prefBackup">Backup Date</label>
-            <input type="date" id="prefBackup" />
-          </div>
-          <div class="field">
-            <label for="prefSlot">Preferred Darshan Time Slot</label>
-            <select id="prefSlot"></select>
-          </div>
-          <div class="field">
-            <label for="prefAccom">Accommodation Preference</label>
-            <select id="prefAccom"></select>
-          </div>
-          <div class="field">
-            <label for="prefTravel">Travel Mode</label>
-            <select id="prefTravel"></select>
-          </div>
-          <div class="field">
-            <label for="prefCity">Origin City (Optional)</label>
-            <input type="text" id="prefCity" placeholder="e.g., Bengaluru / Hyderabad / Chennai" />
-          </div>
-          <div class="field">
-            <label for="prefAccess">Senior / Infant / Mobility Notes (Optional)</label>
-            <input type="text" id="prefAccess" placeholder="e.g., Travelling with 1 senior citizen" />
+            <label for="dpKind">Type</label>
+            <select id="dpKind"><option value="Preferred">Preferred</option><option value="Backup">Backup</option></select>
           </div>
           <div class="field field-full">
-            <label for="prefNotes">Planning Notes (Non-sensitive only)</label>
-            <textarea id="prefNotes" placeholder="Add general travel notes here…"></textarea>
+            <label for="dpNote">Personal Note (optional, non-sensitive)</label>
+            <input type="text" id="dpNote" placeholder="e.g., Weekend trip with family" />
           </div>
         </div>
-
-        <div class="btn-row" style="margin-top:16px;align-items:center;">
-          <button class="btn btn-primary" type="button" id="savePrepBtn">Save Preferences</button>
-          <button class="btn btn-subtle" type="button" id="copyPrepBtn">Copy Prep Summary</button>
-          <span class="subtle" id="prepUpdated" style="margin-left:auto;"></span>
-        </div>
+        <button class="btn btn-gold btn-sm" type="button" id="dpAddBtn" style="margin-top:12px;">+ Add Date</button>
       </div>
 
       <div class="card">
-        <div class="card-head">
-          <h2 style="margin:0;">Ranked Preferred Dates — March 2027</h2>
-          <span class="pill pill-ok">SHOWN ON DASHBOARD</span>
+        <h2 style="margin-bottom:10px;">Ordered Priority List</h2>
+        <div id="dpList"></div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-bottom:10px;">Trip Preferences</h2>
+        <div class="form-grid">
+          <div class="field"><label for="tripAccom">Accommodation Preference</label><select id="tripAccom"></select></div>
+          <div class="field"><label for="tripTravel">Travel Mode</label><select id="tripTravel"></select></div>
+          <div class="field"><label for="tripCity">Origin City (optional)</label><input type="text" id="tripCity" placeholder="e.g., Bengaluru / Hyderabad" /></div>
+          <div class="field"><label for="tripNotes">General Notes (non-sensitive)</label><input type="text" id="tripNotes" placeholder="Travel timing notes" /></div>
         </div>
-        <p class="muted" style="margin-bottom:12px;">If #1 fills up on the TTD portal, switch quickly to #2, #3, or #4.</p>
-        <div id="rankedDatesList"></div>
-        <button class="btn btn-primary btn-sm" type="button" id="saveRankedBtn" style="margin-top:8px;">Save Preferred Dates</button>
+        <button class="btn btn-primary btn-sm" type="button" id="saveTripBtn" style="margin-top:12px;">Save Trip Preferences</button>
       </div>
     </section>
 
-    <!-- CHECKLIST -->
+    <!-- 5. CHECKLIST -->
     <section class="view" id="view-checklist">
-      <div class="view-header">
+      <div class="page-head">
         <div>
-          <h1>Booking Readiness Checklist</h1>
-          <p class="muted">Verify everything you need offline before the March 2027 ₹300 quota opens.</p>
+          <h1>Preparation Checklist</h1>
+          <p>Confirm everything required offline before the official March 2027 quota release.</p>
         </div>
         <div class="btn-row">
           <button class="btn btn-ok btn-sm" type="button" id="markAllChkBtn">Mark All Ready</button>
@@ -931,10 +696,10 @@
 
       <div class="card">
         <div class="card-head" style="margin-bottom:4px;">
-          <h2 id="chkTitle" style="margin:0;">0 / 9 Required Items Ready</h2>
-          <span class="pill pill-warn" id="chkPctBadge">0% Required</span>
+          <h2 id="chkTitle">0 / 9 Required Ready</h2>
+          <span class="pill pill-warn" id="chkBadge">0% Required</span>
         </div>
-        <div class="progress-track"><div class="progress-fill" id="chkProgressFill"></div></div>
+        <div class="progress-track"><div class="progress-fill" id="chkBar"></div></div>
         <p class="muted" id="chkSub"></p>
       </div>
 
@@ -942,261 +707,181 @@
       <div id="chkGroups"></div>
     </section>
 
-    <!-- REMINDERS & DESKTOP SYNC -->
+    <!-- 6. REMINDERS & DESKTOP SYNC -->
     <section class="view" id="view-reminders">
-      <div class="view-header">
+      <div class="page-head">
         <div>
-          <h1>Schedule, Reminders &amp; Desktop Sync</h1>
-          <p class="muted">Manage the March 2027 target release (IST), browser alerts, .ics calendar export &amp; Python desktop sync.</p>
+          <h1>Schedule, Notifications &amp; Desktop Sync</h1>
+          <p>Configure official verified IST release reminders, .ics calendar alerts &amp; Python desktop sync.</p>
         </div>
       </div>
 
       <div class="card">
-        <h2>Target TTD Quota Release (IST)</h2>
-        <p class="muted" style="margin-bottom:12px;">Always confirm the exact official release date on <strong>ttdevasthanams.ap.gov.in</strong> before marking verified.</p>
+        <h2>Official Release Schedule (IST)</h2>
+        <p class="muted" style="margin-bottom:12px;">TTDBOT never hardcodes unverified release dates or schedules misleading alerts when unverified.</p>
         <div class="form-grid">
-          <div class="field">
-            <label for="relDate">Release Date</label>
-            <input type="date" id="relDate" />
-          </div>
-          <div class="field">
-            <label for="relTime">Release Time (24h IST)</label>
-            <input type="time" id="relTime" />
-          </div>
-          <div class="field field-full">
-            <label for="relSource">Source Note (Displayed under Countdown)</label>
-            <input type="text" id="relSource" />
-          </div>
+          <div class="field"><label for="relDate">Release Date</label><input type="date" id="relDate" /></div>
+          <div class="field"><label for="relTime">Release Time (24h IST)</label><input type="time" id="relTime" /></div>
+          <div class="field field-full"><label for="relSource">Official Source Note</label><input type="text" id="relSource" placeholder="e.g., Confirmed on ttdevasthanams.ap.gov.in press release" /></div>
         </div>
-        <label class="switch-row" style="margin-top:10px;">
+        <label class="check-row" style="margin-top:10px;">
           <input type="checkbox" id="relVerified" />
-          <span>I personally verified this release date &amp; time on an official TTD notice</span>
+          <span>I verified this exact date &amp; time on an official TTD notice (enables release reminders)</span>
         </label>
         <div class="btn-row" style="margin-top:12px;">
-          <button class="btn btn-primary" type="button" id="saveSchedBtn">Save Schedule</button>
-          <button class="btn btn-subtle" type="button" id="clearSchedBtn">Clear Date</button>
-          <button class="btn btn-subtle" type="button" id="restoreSchedBtn">Restore Reference Date</button>
+          <button class="btn btn-primary btn-sm" type="button" id="saveSchedBtn">Save Schedule</button>
+          <button class="btn btn-subtle btn-sm" type="button" id="clearSchedBtn">Clear Schedule</button>
         </div>
       </div>
 
       <div class="card">
         <div class="card-head">
-          <h2 style="margin:0;">Notification Preferences</h2>
-          <span class="pill pill-info" id="nextAlertPill">Next alert: --</span>
+          <h2>Notification Engine</h2>
+          <span class="pill pill-neutral" id="nextAlertPill">No target date set</span>
         </div>
-        <label class="switch-row">
-          <input type="checkbox" id="notifEnabled" />
-          <strong>Enable alerts &amp; browser notifications (while tab is open)</strong>
-        </label>
-        <label class="switch-row">
-          <input type="checkbox" id="statusNotifEnabled" />
-          <span>Notify when I update my booking status</span>
-        </label>
-        <label class="switch-row">
-          <input type="checkbox" id="soundEnabled" />
-          <span>Play audible release chime on reminders &amp; alerts</span>
-        </label>
-
-        <div style="font-size:12px;font-weight:700;margin-top:12px;">Scheduled Quota Release Reminders</div>
+        <div class="notice">
+          <strong>Honest browser limit:</strong> Web browsers cannot send scheduled notifications after this tab is closed. For reliable background alerts, export <strong>.ics</strong> to your calendar or use the <strong>Windows desktop companion</strong> (<code>Run TTD Assistant.bat</code>).
+        </div>
+        <label class="check-row"><input type="checkbox" id="notifEnabled" /><strong>Enable alerts &amp; browser notifications (while tab is open)</strong></label>
+        <label class="check-row"><input type="checkbox" id="statusNotifEnabled" /><span>Notify when booking status changes</span></label>
+        <label class="check-row"><input type="checkbox" id="soundEnabled" /><span>Play gentle chime with alerts</span></label>
         <div class="offset-grid" id="offsetGrid"></div>
-
-        <div class="qh-box">
-          <label class="switch-row" style="margin:0;">
-            <input type="checkbox" id="quietEnabled" />
-            <strong>Quiet Hours (IST)</strong>
-          </label>
-          <span class="muted">From</span>
-          <input type="time" id="quietStart" />
-          <span class="muted">To</span>
-          <input type="time" id="quietEnd" />
+        <div class="qh-bar">
+          <label class="check-row" style="margin:0;"><input type="checkbox" id="quietEnabled" /><strong>Quiet Hours (IST)</strong></label>
+          <span class="muted">From</span><input type="time" id="quietStart" />
+          <span class="muted">To</span><input type="time" id="quietEnd" />
         </div>
-
         <div class="btn-row">
-          <button class="btn btn-primary" type="button" id="saveNotifBtn">Save Notification Settings</button>
-          <button class="btn btn-gold" type="button" id="testNotifBtn">Send Test Notification</button>
-          <button class="btn btn-subtle" type="button" id="testChimeBtn">Test Chime</button>
+          <button class="btn btn-primary btn-sm" type="button" id="saveNotifBtn">Save Notification Settings</button>
+          <button class="btn btn-gold btn-sm" type="button" id="testNotifBtn">Send Test Alert</button>
+          <button class="btn btn-subtle btn-sm" type="button" id="testChimeBtn">Test Chime</button>
         </div>
       </div>
 
-      <div class="card card-strong">
-        <h2>Desktop Reminder &amp; Calendar Integration (Non-Sensitive)</h2>
-        <p class="muted" style="margin-bottom:12px;">
-          For guaranteed Windows 11 reminders even when your browser is closed, export an <strong>.ics calendar event</strong> or sync your non-sensitive settings with the Python desktop app (<code>Run TTD Assistant.bat</code> / <code>main.py</code>) via JSON.
-        </p>
+      <div class="card">
+        <h2>Calendar &amp; Windows Desktop Sync (Non-Sensitive)</h2>
+        <p class="muted" style="margin-bottom:12px;">Sync schedule, date priorities, non-sensitive pilgrim names, checklist, and reminder flags seamlessly with the Python desktop companion.</p>
         <div class="btn-row">
           <button class="btn btn-primary btn-sm" type="button" id="exportIcsBtn">Export Calendar (.ics)</button>
-          <button class="btn btn-subtle btn-sm" type="button" id="exportJsonBtn">Export Config for Desktop (.json)</button>
-          <button class="btn btn-subtle btn-sm" type="button" id="importJsonBtn">Import Desktop Config (.json)</button>
+          <button class="btn btn-subtle btn-sm" type="button" id="exportJsonBtn">Export Config (.json)</button>
+          <button class="btn btn-subtle btn-sm" type="button" id="importJsonBtn">Import Config (.json)</button>
           <input type="file" id="importJsonInput" accept="application/json,.json" hidden />
         </div>
       </div>
 
       <div class="card">
         <div class="card-head">
-          <h3 style="margin:0;">Recent Notification Log</h3>
+          <h2>Notification History</h2>
           <button class="btn btn-subtle btn-sm" type="button" id="clearLogBtn">Clear Log</button>
         </div>
         <div id="notifLogList"></div>
       </div>
     </section>
 
-    <!-- ABOUT -->
+    <!-- 7. PRIVACY & COMPLIANCE -->
     <section class="view" id="view-about">
-      <div class="view-header">
+      <div class="page-head">
         <div>
-          <h1>Privacy, Compliance &amp; Official Links</h1>
-          <p class="muted">TTD ₹300 Special Entry Darshan Assistant • Web Companion</p>
+          <h1>Privacy, Security &amp; TTD Compliance</h1>
+          <p>TTDBOT 2.0 — March 2027 ₹300 Special Entry Darshan Companion</p>
         </div>
       </div>
 
       <div class="card">
-        <div class="accent-bar accent-success"></div>
-        <h2>Built-In Safety &amp; Compliance Commitments</h2>
-        <ul class="bullet-list">
-          <li>✓ Focused strictly on March 2027 ₹300 Special Entry Darshan.</li>
-          <li>✓ Links exclusively to official TTD portals (<code>ttdevasthanams.ap.gov.in</code> and <code>www.tirumala.org</code>).</li>
-          <li>✓ Never collects or stores Aadhaar, passport numbers, passwords, OTPs, or payment details.</li>
-          <li>✓ Does NOT automate copy-paste queues, booking submissions, or protected TTD interactions.</li>
-          <li>✓ Does NOT scrape private endpoints or bypass CAPTCHA, OTP, queues, or rate limits.</li>
-          <li>✓ Does NOT fabricate ticket availability or claim unverified release dates are official.</li>
+        <h2 style="margin-bottom:8px;">Non-Negotiable Compliance Guarantees</h2>
+        <ul style="list-style:none;display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--text-muted);">
+          <li>✓ Only links to official TTD domains (<code>ttdevasthanams.ap.gov.in</code> and <code>www.tirumala.org</code>).</li>
+          <li>✓ Never collects or stores Aadhaar numbers, passport numbers, passwords, OTPs, or payment details.</li>
+          <li>✓ Never performs unauthorized autofill, scraping, or automated submission on TTD's website.</li>
+          <li>✓ Never bypasses CAPTCHA, OTP, virtual queues, rate limits, or anti-bot protections.</li>
+          <li>✓ Never hardcodes unverified release dates or fabricates ticket availability.</li>
+          <li>✓ Never logs personal data to external analytics, URLs, or third-party servers.</li>
         </ul>
       </div>
 
       <div class="card">
-        <div class="accent-bar accent-info"></div>
-        <h2>Availability Check Limitation</h2>
-        <p class="muted">
-          Live ticket availability cannot be checked automatically. TTD does not publish an authorized public API for automated seat polling. Check March 2027 slot availability directly on the official TTD website.
-        </p>
-      </div>
-
-      <div class="card">
-        <div class="accent-bar accent-gold"></div>
-        <h2>Local Browser Storage Privacy</h2>
-        <p class="muted">
-          This web companion saves ONLY non-sensitive local preferences in your browser's <code>localStorage</code> (target release date, notification flags, pilgrim count, preferred dates, checklist checkboxes, manual booking status history). Pilgrim Sheet entries stay strictly in temporary RAM and clear on refresh or close.
-        </p>
-      </div>
-
-      <div class="card">
-        <h2>Official TTD Websites &amp; Desktop App</h2>
-        <p class="muted" style="margin-bottom:12px;">Use the official portals below for booking and announcements.</p>
+        <h2 style="margin-bottom:8px;">Official TTD Portals &amp; Windows Desktop Companion</h2>
+        <p class="muted" style="margin-bottom:12px;">The GitHub Pages site runs entirely client-side using your browser's local storage. For independent OS-level reminders, run the Python desktop companion from this repository.</p>
         <div class="btn-row">
-          <a class="btn btn-primary" href="https://ttdevasthanams.ap.gov.in/" target="_blank" rel="noopener noreferrer">Open ttdevasthanams.ap.gov.in ↗</a>
-          <a class="btn btn-subtle" href="https://www.tirumala.org/" target="_blank" rel="noopener noreferrer">Open www.tirumala.org ↗</a>
-          <a class="btn btn-subtle" href="https://github.com/siddharthlingamreddy/TTDBOT-" target="_blank" rel="noopener noreferrer">Windows Desktop App (GitHub) ↗</a>
+          <a class="btn btn-primary btn-sm" href="https://ttdevasthanams.ap.gov.in/" target="_blank" rel="noopener noreferrer">ttdevasthanams.ap.gov.in ↗</a>
+          <a class="btn btn-subtle btn-sm" href="https://www.tirumala.org/" target="_blank" rel="noopener noreferrer">tirumala.org ↗</a>
+          <a class="btn btn-subtle btn-sm" href="https://github.com/siddharthlingamreddy/TTDBOT-" target="_blank" rel="noopener noreferrer">Source &amp; Desktop App ↗</a>
         </div>
       </div>
     </section>
+
+    <!-- Print-only area -->
+    <div class="print-only" id="printSheet"></div>
   </main>
 
   <script>
     (function () {
-      const STORAGE_KEY = "ttd_sed_march_2027_v2";
-      const LEGACY_KEY = "ttd_sed_march_2027_v1";
-      const DEFAULT_REF_DATE = "2026-12-24";
-      const DEFAULT_REF_TIME = "10:00";
-      const DEFAULT_SOURCE_NOTE =
-        "Unverified reference schedule — confirm the official release notice on ttdevasthanams.ap.gov.in before booking.";
-
-      const BOOKING_STATUS_OPTIONS = [
-        "Preparing Details",
-        "Waiting for Quota Release",
-        "Portal Opened (Manual Check)",
-        "In Official Queue",
-        "Booked (Confirmed Manually)",
-        "Slot Unavailable / Retrying"
+      const STORAGE_KEY = "ttdbot_2_state_v1";
+      const DEFAULT_SOURCE_NOTE = "Release schedule not yet verified. Check official notices at ttdevasthanams.ap.gov.in or tirumala.org, then enter the confirmed IST date & time.";
+      const BOOKING_STEPS = [
+        { key: "Preparation pending", short: "Prep Pending" },
+        { key: "Preparation completed", short: "Prep Done" },
+        { key: "Official portal opened", short: "Portal Open" },
+        { key: "Availability checked manually", short: "Checked" },
+        { key: "Booking information entered", short: "Info Entered" },
+        { key: "Human verification completed", short: "Verified" },
+        { key: "Payment completed", short: "Paid" },
+        { key: "Booking confirmation received", short: "Confirmed" }
       ];
-      const TIMELINE_STEPS = [
-        { key: "Preparing Details", label: "Prepare" },
-        { key: "Waiting for Quota Release", label: "Waiting" },
-        { key: "Portal Opened (Manual Check)", label: "Portal Open" },
-        { key: "In Official Queue", label: "In Queue" },
-        { key: "Booked (Confirmed Manually)", label: "Booked" }
-      ];
-      const TIME_SLOT_OPTIONS = [
-        "Any Available Slot",
-        "Early Morning (05:00 – 09:00)",
-        "Morning (09:00 – 12:00)",
-        "Afternoon (12:00 – 16:00)",
-        "Evening (16:00 – 21:00)"
-      ];
-      const ACCOMMODATION_OPTIONS = [
-        "Not Needed",
-        "Tirumala Cottage / Room",
-        "Tirupati Room (Srinivasam / Madhavam)",
-        "Private Stay / Undecided"
-      ];
-      const TRAVEL_MODE_OPTIONS = [
-        "Train",
-        "Flight",
-        "Bus",
-        "Own / Rented Vehicle",
-        "Undecided"
-      ];
-      const GENDER_OPTIONS = ["Male", "Female", "Transgender"];
-      const GROUP_NAMES = ["Group 1", "Group 2", "Group 3"];
+      const STATUS_KEYS = BOOKING_STEPS.map(s => s.key);
+      const TIME_SLOTS = ["Any Available Slot", "Early Morning (05:00 – 09:00)", "Morning (09:00 – 12:00)", "Afternoon (12:00 – 16:00)", "Evening (16:00 – 21:00)"];
+      const ACCOM_OPTS = ["Not Needed", "Tirumala Cottage / Room", "Tirupati Room (Srinivasam / Madhavam)", "Private Stay / Undecided"];
+      const TRAVEL_OPTS = ["Train", "Flight", "Bus", "Own / Rented Vehicle", "Undecided"];
+      const GENDER_OPTS = ["Male", "Female", "Transgender"];
+      const ID_TYPE_LABELS = ["Aadhaar", "Passport", "Voter ID", "Other Photo ID"];
       const REMINDER_OFFSETS = [
         { key: "24h", label: "24 hours before release", mins: 1440 },
-        { key: "6h", label: "6 hours before release", mins: 360 },
         { key: "1h", label: "1 hour before release", mins: 60 },
+        { key: "30m", label: "30 minutes before release", mins: 30 },
         { key: "15m", label: "15 minutes before release", mins: 15 },
         { key: "5m", label: "5 minutes before release", mins: 5 },
-        { key: "0m", label: "At release time", mins: 0 }
+        { key: "0m", label: "Scheduled release time", mins: 0 }
       ];
-      const DEFAULT_RANKED_DATES = [
-        { date: "2027-03-05", slot: TIME_SLOT_OPTIONS[1] },
-        { date: "2027-03-06", slot: TIME_SLOT_OPTIONS[2] },
-        { date: "2027-03-12", slot: TIME_SLOT_OPTIONS[0] },
-        { date: "2027-03-15", slot: TIME_SLOT_OPTIONS[0] }
-      ];
-      const DEFAULT_CHECKLIST = [
+      const CHECKLIST = [
         { id: "chk_official_account", cat: "Account & Access", title: "Official TTD portal account active", desc: "Confirm you can sign in to ttdevasthanams.ap.gov.in with your registered mobile number.", req: true },
-        { id: "chk_otp_phone", cat: "Account & Access", title: "Registered mobile phone ready for OTP", desc: "Keep your phone charged with good signal to receive the official OTP yourself (never store OTPs here).", req: true },
-        { id: "chk_browser_updated", cat: "Account & Access", title: "Updated browser & stable internet", desc: "Use a current browser (Chrome/Edge/Firefox) with reliable internet; avoid public Wi-Fi.", req: true },
-        { id: "chk_release_verified", cat: "Schedule & Dates", title: "Verify official March 2027 release date & time", desc: "Cross-check the exact release announcement on ttdevasthanams.ap.gov.in or tirumala.org.", req: true },
-        { id: "chk_backup_dates", cat: "Schedule & Dates", title: "Select primary & backup March 2027 dates", desc: "Have 2–3 alternate dates and time slots ready in case your first choice fills quickly.", req: true },
-        { id: "chk_pilgrim_names_ages", cat: "Pilgrim Details (Keep Offline)", title: "Full names, ages & genders matching photo IDs", desc: "Verify spelling of every pilgrim's name and exact age offline before the quota opens.", req: true },
-        { id: "chk_photo_ids", cat: "Pilgrim Details (Keep Offline)", title: "Original government photo IDs handy offline", desc: "Keep valid photo ID proofs (e.g., Aadhaar/Passport/Voter ID) in hand for manual entry on the TTD site only.", req: true },
-        { id: "chk_pilgrim_count", cat: "Pilgrim Details (Keep Offline)", title: "Confirm pilgrim count within TTD per-booking limit", desc: "Ensure the group size respects current TTD ₹300 Special Entry Darshan limits.", req: true },
-        { id: "chk_payment_ready", cat: "Payment & Completion", title: "Official payment method ready (manual only)", desc: "Keep your UPI / NetBanking / Card ready for direct entry on TTD's official payment gateway only.", req: true },
-        { id: "chk_payment_limits", cat: "Payment & Completion", title: "Confirm bank transaction limit & SMS alerts", desc: "Ensure online payment limit covers ₹300 × pilgrims (plus any optional laddus/accommodation).", req: false },
-        { id: "chk_accom_plan", cat: "Travel & Stay", title: "Plan Tirumala / Tirupati accommodation", desc: "Decide if you will watch for the separate TTD accommodation quota release or arrange private stay.", req: false },
-        { id: "chk_dress_code", cat: "Travel & Stay", title: "Review TTD traditional dress code & reporting rules", desc: "Plan traditional attire and carry the original ID proof used during booking when travelling.", req: false }
+        { id: "chk_otp_phone", cat: "Account & Access", title: "Registered mobile phone ready for OTP", desc: "Keep your phone charged with good signal to receive the official OTP yourself.", req: true },
+        { id: "chk_browser_updated", cat: "Account & Access", title: "Updated browser & stable internet", desc: "Use a current browser on a reliable connection; avoid public Wi-Fi and VPNs.", req: true },
+        { id: "chk_release_verified", cat: "Schedule & Dates", title: "Verify official March 2027 release date & time", desc: "Confirm the exact release announcement on ttdevasthanams.ap.gov.in or tirumala.org.", req: true },
+        { id: "chk_backup_dates", cat: "Schedule & Dates", title: "Rank preferred & backup March 2027 dates", desc: "Set at least 2–3 acceptable backup dates in Date Priorities.", req: true },
+        { id: "chk_pilgrim_names_ages", cat: "Pilgrim Readiness", title: "Full names, ages & genders match offline photo IDs", desc: "Verify spelling and exact ages offline for every selected pilgrim.", req: true },
+        { id: "chk_photo_ids", cat: "Pilgrim Readiness", title: "Original photo IDs ready offline (do not enter here)", desc: "Keep valid government photo ID proofs in hand for manual entry on the TTD site only.", req: true },
+        { id: "chk_pilgrim_count", cat: "Pilgrim Readiness", title: "Group size within current TTD per-booking limit", desc: "Verify current maximum pilgrims per ₹300 transaction officially.", req: true },
+        { id: "chk_payment_ready", cat: "Payment & Completion", title: "Official payment method ready (manual only)", desc: "Keep UPI / NetBanking / Card ready for direct entry on TTD's official gateway.", req: true },
+        { id: "chk_payment_limits", cat: "Payment & Completion", title: "Check online transaction limit & SMS alerts", desc: "Ensure your limit covers ₹300 × pilgrims (plus any optional extras).", req: false },
+        { id: "chk_accom_plan", cat: "Travel & Stay", title: "Plan Tirumala / Tirupati accommodation separately", desc: "Check official TTD accommodation quota notices or arrange private stay.", req: false },
+        { id: "chk_dress_code", cat: "Travel & Stay", title: "Review TTD traditional dress code & reporting rules", desc: "Carry the exact original photo ID used during booking when travelling.", req: false }
       ];
 
       function defaultState() {
         return {
-          theme: "light",
-          releaseDate: DEFAULT_REF_DATE,
-          releaseTime: DEFAULT_REF_TIME,
+          theme: "dark",
+          releaseDate: "",
+          releaseTime: "10:00",
           releaseVerified: false,
           releaseSourceNote: DEFAULT_SOURCE_NOTE,
-          bookingStatus: BOOKING_STATUS_OPTIONS[0],
+          bookingStatus: STATUS_KEYS[0],
+          confirmationRef: "",
           statusHistory: [],
           notifEnabled: true,
           statusNotifEnabled: true,
           soundEnabled: true,
-          offsets: { "24h": true, "6h": true, "1h": true, "15m": true, "5m": true, "0m": true },
+          offsets: { "24h": true, "1h": true, "30m": true, "15m": true, "5m": true, "0m": true },
           quietEnabled: false,
           quietStart: "23:00",
           quietEnd: "06:30",
           firedKey: "",
           fired: [],
-          rankedDates: DEFAULT_RANKED_DATES.map(d => ({ ...d })),
-          prep: {
-            pilgrimCount: 2,
-            start: "2027-03-05",
-            end: "2027-03-10",
-            backup: "2027-03-15",
-            slot: TIME_SLOT_OPTIONS[1],
-            accom: ACCOMMODATION_OPTIONS[1],
-            travel: TRAVEL_MODE_OPTIONS[0],
-            city: "",
-            access: "",
-            notes: "",
-            updatedAt: ""
-          },
+          datePriorities: [
+            { id: "dp_1", date: "2027-03-05", slot: TIME_SLOTS[1], kind: "Preferred", acceptable: true, note: "Primary choice" },
+            { id: "dp_2", date: "2027-03-06", slot: TIME_SLOTS[2], kind: "Backup", acceptable: true, note: "Weekend backup" }
+          ],
+          pilgrims: [],
+          trip: { accom: ACCOM_OPTS[0], travel: TRAVEL_OPTS[0], city: "", notes: "" },
           checklist: {},
           logs: []
         };
@@ -1204,26 +889,23 @@
 
       function loadState() {
         try {
-          const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_KEY);
+          const raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) return defaultState();
-          const parsed = JSON.parse(raw);
+          const p = JSON.parse(raw);
           const base = defaultState();
           const merged = {
             ...base,
-            ...parsed,
-            offsets: { ...base.offsets, ...(parsed.offsets || {}) },
-            prep: { ...base.prep, ...(parsed.prep || {}) },
-            rankedDates: Array.isArray(parsed.rankedDates) && parsed.rankedDates.length === 4
-              ? parsed.rankedDates
-              : base.rankedDates,
-            checklist: parsed.checklist || {},
-            statusHistory: Array.isArray(parsed.statusHistory) ? parsed.statusHistory.slice(0, 25) : [],
-            logs: Array.isArray(parsed.logs) ? parsed.logs.slice(0, 30) : []
+            ...p,
+            offsets: { ...base.offsets, ...(p.offsets || {}) },
+            trip: { ...base.trip, ...(p.trip || {}) },
+            datePriorities: Array.isArray(p.datePriorities) ? p.datePriorities : base.datePriorities,
+            pilgrims: Array.isArray(p.pilgrims) ? p.pilgrims : [],
+            checklist: p.checklist || {},
+            statusHistory: Array.isArray(p.statusHistory) ? p.statusHistory.slice(0, 25) : [],
+            logs: Array.isArray(p.logs) ? p.logs.slice(0, 30) : []
           };
           if (!merged.releaseDate) merged.releaseVerified = false;
-          if (!BOOKING_STATUS_OPTIONS.includes(merged.bookingStatus)) {
-            merged.bookingStatus = BOOKING_STATUS_OPTIONS[0];
-          }
+          if (!STATUS_KEYS.includes(merged.bookingStatus)) merged.bookingStatus = STATUS_KEYS[0];
           return merged;
         } catch {
           return defaultState();
@@ -1231,343 +913,191 @@
       }
 
       let state = loadState();
-      let activeChkFilter = "All";
-      let bannerTimer = null;
-
-      // Volatile session-only RAM (never saved to localStorage or JSON export)
-      function emptyPilgrim() { return { name: "", age: "", gender: "Male", idNum: "" }; }
-      let showIds = false;
-
-      // Offline Verhoeff checksum (Aadhaar typo detector)
-      const VD = [
-        [0,1,2,3,4,5,6,7,8,9],[1,2,3,4,0,6,7,8,9,5],[2,3,4,0,1,7,8,9,5,6],[3,4,0,1,2,8,9,5,6,7],[4,0,1,2,3,9,5,6,7,8],
-        [5,9,8,7,6,0,4,3,2,1],[6,5,9,8,7,1,0,4,3,2],[7,6,5,9,8,2,1,0,4,3],[8,7,6,5,9,3,2,1,0,4],[9,8,7,6,5,4,3,2,1,0]
-      ];
-      const VP = [
-        [0,1,2,3,4,5,6,7,8,9],[1,5,7,6,2,8,3,0,9,4],[5,8,0,3,7,9,6,1,4,2],[8,9,1,6,0,4,3,5,2,7],
-        [9,4,5,3,1,2,6,8,7,0],[4,2,8,6,5,7,3,9,0,1],[2,7,9,3,8,0,6,4,1,5],[7,0,4,6,9,1,3,2,5,8]
-      ];
-      function verhoeffCheck(digits) {
-        if (!/^\d+$/.test(digits)) return false;
-        let c = 0;
-        for (let i = 0; i < digits.length; i++) c = VD[c][VP[i % 8][Number(digits[digits.length - 1 - i])]];
-        return c === 0;
-      }
-      function validateAadhaarOrId(raw) {
-        const cleaned = String(raw || "").replace(/[\s-]+/g, "").toUpperCase();
-        if (!cleaned) return { ok: true, msg: "Not saved", empty: true };
-        if (/^\d+$/.test(cleaned)) {
-          if (cleaned.length !== 12) return { ok: false, msg: `Need 12 digits (${cleaned.length})` };
-          if (cleaned[0] === "0" || cleaned[0] === "1") return { ok: false, msg: "Cannot start with 0/1" };
-          return verhoeffCheck(cleaned) ? { ok: true, msg: "Valid Aadhaar ✓" } : { ok: false, msg: "Typo? Checksum invalid" };
-        }
-        return /^[A-Z0-9]{6,12}$/.test(cleaned) ? { ok: true, msg: "Format OK ✓" } : { ok: false, msg: "Check ID format" };
-      }
-      let activeGroup = "Group 1";
-      let groupStore = {
-        "Group 1": [],
-        "Group 2": [],
-        "Group 3": []
-      };
-      function initRamGroups() {
-        const count = Math.max(1, Math.min(6, Number(state.prep.pilgrimCount) || 2));
-        GROUP_NAMES.forEach(g => { groupStore[g] = Array.from({ length: count }, emptyPilgrim); });
-      }
-      initRamGroups();
+      let editingPilgrimId = null;
+      let groupFilter = "All";
+      let chkFilter = "All";
+      let toastTimer = null;
 
       function saveState() {
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
       }
 
-      // Privacy blocker for all persisted fields and Pilgrim Name inputs
+      function esc(str) {
+        return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+      }
+
       const SECRET_RE = /\b(?:password|passwd|pwd|otp|cvv|cvc|pin|aadhaar|aadhar|passport|card\s*no)\s*[:=]\s*\S+/i;
       const CARD_RE = /\b(?:\d[\s-]?){13,19}\b/;
       const AADHAAR_RE = /\b\d{4}[\s-]?\d{4}[\s-]?\d{4}\b/;
-      function validateNoSensitive(text) {
+      function checkNoSensitive(text) {
         if (!text) return [true, ""];
-        if (SECRET_RE.test(text)) return [false, "Blocked for privacy: do not enter passwords, OTPs, PINs, CVVs, Aadhaar, or passport values here."];
+        if (SECRET_RE.test(text)) return [false, "Blocked for privacy: never enter passwords, OTPs, PINs, CVVs, Aadhaar, passport, or card values."];
         if (CARD_RE.test(text)) return [false, "Blocked for privacy: detected a 13–19 digit card-like number."];
         if (AADHAAR_RE.test(text)) return [false, "Blocked for privacy: detected a 12-digit Aadhaar-like number."];
         return [true, ""];
       }
 
       // IST Helpers (fixed UTC+05:30; India observes no DST)
-      function normalizeTimeHHMM(timeStr) {
-        const t = String(timeStr || "10:00").trim();
-        if (/^\d{2}:\d{2}(:\d{2})?$/.test(t)) return t.slice(0, 5);
-        return null;
+      function normTime(t) {
+        const s = String(t || "10:00").trim();
+        return /^\d{2}:\d{2}(:\d{2})?$/.test(s) ? s.slice(0, 5) : null;
       }
-
-      function parseTargetIST(dateStr, timeStr) {
+      function parseIST(dateStr, timeStr) {
         const d = String(dateStr || "").trim();
         if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return null;
-        const t = normalizeTimeHHMM(timeStr || "10:00");
+        const t = normTime(timeStr || "10:00");
         if (!t) return null;
         const ms = Date.parse(`${d}T${t}:00+05:30`);
         return Number.isNaN(ms) ? null : ms;
       }
-
-      function formatIST(ms) {
+      function fmtIST(ms, withSec = false) {
         try {
-          return new Intl.DateTimeFormat("en-IN", {
-            timeZone: "Asia/Kolkata",
-            day: "2-digit", month: "short", year: "numeric",
-            hour: "2-digit", minute: "2-digit", hour12: true
-          }).format(new Date(ms)) + " IST";
+          const opts = { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true };
+          if (withSec) opts.second = "2-digit";
+          return new Intl.DateTimeFormat("en-IN", opts).format(new Date(ms)) + " IST";
         } catch {
           return new Date(ms).toLocaleString();
         }
       }
-
-      function formatISTWithSeconds(ms) {
-        try {
-          return new Intl.DateTimeFormat("en-IN", {
-            timeZone: "Asia/Kolkata",
-            day: "2-digit", month: "short", year: "numeric",
-            hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true
-          }).format(new Date(ms)) + " IST";
-        } catch {
-          return new Date(ms).toLocaleString();
-        }
-      }
-
       function currentISTMinutes() {
-        const parts = new Intl.DateTimeFormat("en-GB", {
-          timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: false
-        }).formatToParts(new Date());
-        const h = parseInt(parts.find(p => p.type === "hour").value, 10) % 24;
-        const m = parseInt(parts.find(p => p.type === "minute").value, 10);
-        return h * 60 + m;
+        const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date());
+        return (parseInt(parts.find(p => p.type === "hour").value, 10) % 24) * 60 + parseInt(parts.find(p => p.type === "minute").value, 10);
       }
-
-      function inQuietHours(minutesOverride = null) {
+      function inQuietHours() {
         if (!state.quietEnabled) return false;
-        const sStr = normalizeTimeHHMM(state.quietStart) || "23:00";
-        const eStr = normalizeTimeHHMM(state.quietEnd) || "06:30";
-        const [sh, sm] = sStr.split(":").map(Number);
-        const [eh, em] = eStr.split(":").map(Number);
-        const s = sh * 60 + sm, e = eh * 60 + em;
-        const cur = minutesOverride === null ? currentISTMinutes() : minutesOverride;
+        const [sh, sm] = (normTime(state.quietStart) || "23:00").split(":").map(Number);
+        const [eh, em] = (normTime(state.quietEnd) || "06:30").split(":").map(Number);
+        const s = sh * 60 + sm, e = eh * 60 + em, cur = currentISTMinutes();
         return s <= e ? (cur >= s && cur < e) : (cur >= s || cur < e);
       }
+      function pad(n) { return String(n).padStart(2, "0"); }
 
-      function showBanner(msg, level = "info", ms = 6500) {
-        const el = document.getElementById("banner");
-        el.className = `banner show ${level}`;
-        document.getElementById("bannerText").textContent = msg;
-        if (bannerTimer) clearTimeout(bannerTimer);
-        if (ms > 0) bannerTimer = setTimeout(() => el.classList.remove("show"), ms);
+      function toast(msg, level = "info", ms = 6000) {
+        const el = document.getElementById("toast");
+        el.className = `toast show ${level}`;
+        document.getElementById("toastText").textContent = msg;
+        if (toastTimer) clearTimeout(toastTimer);
+        if (ms > 0) toastTimer = setTimeout(() => el.classList.remove("show"), ms);
       }
 
       function playChime() {
         try {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (!AudioCtx) return;
-          const ctx = new AudioCtx();
-          [784, 988, 1175].forEach((freq, i) => {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = "sine";
-            osc.frequency.value = freq;
-            gain.gain.value = 0.08;
-            osc.connect(gain);
-            gain.connect(ctx.destination);
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          const ctx = new AC();
+          [784, 988, 1175].forEach((f, i) => {
+            const o = ctx.createOscillator(), g = ctx.createGain();
+            o.type = "sine"; o.frequency.value = f; g.gain.value = 0.08;
+            o.connect(g); g.connect(ctx.destination);
             const t = ctx.currentTime + i * 0.16;
-            osc.start(t);
-            osc.stop(t + 0.14);
+            o.start(t); o.stop(t + 0.14);
           });
         } catch {}
       }
 
       function logNotif(title, message, channel, status) {
-        state.logs.unshift({ title, message, channel, status, time: formatIST(Date.now()) });
+        state.logs.unshift({ title, message, channel, status, time: fmtIST(Date.now()) });
         state.logs = state.logs.slice(0, 30);
         saveState();
         renderLogs();
       }
 
-      function sendNotification(title, message, force = false) {
+      function notify(title, message, force = false) {
         if (!force && !state.notifEnabled) return;
-        showBanner(`${title}: ${message}`, "info", 8500);
+        toast(`${title}: ${message}`, "info", 8500);
         if (state.soundEnabled) playChime();
         if ("Notification" in window && Notification.permission === "granted") {
-          try {
-            new Notification(title, { body: message });
-            logNotif(title, message, "browser_toast", "Sent");
-            return;
-          } catch {}
+          try { new Notification(title, { body: message }); logNotif(title, message, "browser_toast", "Sent"); return; } catch {}
         }
-        logNotif(title, message, "in_app_banner", "Displayed");
+        logNotif(title, message, "in_app_toast", "Displayed");
       }
 
-      function pad(n) { return String(n).padStart(2, "0"); }
-
-      function getNextReminderInfo() {
+      function getNextReminderText() {
         if (!state.notifEnabled) return { active: false, text: "Reminders paused" };
-        const targetMs = parseTargetIST(state.releaseDate, state.releaseTime);
-        if (targetMs === null) return { active: false, text: "No target date set" };
-        const nowMs = Date.now();
-        const key = `${state.releaseDate}|${normalizeTimeHHMM(state.releaseTime) || "10:00"}`;
+        const tMs = parseIST(state.releaseDate, state.releaseTime);
+        if (tMs === null) return { active: false, text: "No release date set" };
+        if (!state.releaseVerified) return { active: false, text: "Unverified schedule (alerts held)" };
+        const key = `${state.releaseDate}|${normTime(state.releaseTime) || "10:00"}`;
         const fired = state.firedKey === key ? state.fired : [];
-        const upcoming = REMINDER_OFFSETS
+        const next = REMINDER_OFFSETS
           .filter(o => state.offsets[o.key] && !fired.includes(o.key))
-          .map(o => ({ ...o, fireMs: targetMs - o.mins * 60000 }))
-          .filter(o => o.fireMs > nowMs)
-          .sort((a, b) => a.fireMs - b.fireMs);
-        if (!upcoming.length) return { active: false, text: "No upcoming alerts left" };
-        const next = upcoming[0];
-        return { active: true, text: `Next alert: ${next.label} (${formatIST(next.fireMs)})` };
+          .map(o => ({ ...o, at: tMs - o.mins * 60000 }))
+          .filter(o => o.at > Date.now())
+          .sort((a, b) => a.at - b.at)[0];
+        return next ? { active: true, text: `Next: ${next.label} (${fmtIST(next.at)})` } : { active: false, text: "No upcoming alerts left" };
       }
 
       function updateCountdown() {
         const nowMs = Date.now();
-        document.getElementById("heroCurrentIst").textContent = "Current IST: " + formatISTWithSeconds(nowMs);
-        const targetMs = parseTargetIST(state.releaseDate, state.releaseTime);
-        const cdD = document.getElementById("cdDays");
-        const cdH = document.getElementById("cdHours");
-        const cdM = document.getElementById("cdMins");
-        const cdS = document.getElementById("cdSecs");
-        const hl = document.getElementById("heroHeadline");
-        const tg = document.getElementById("heroTarget");
-        const dt = document.getElementById("heroDetail");
+        document.getElementById("heroNowIst").textContent = "Current IST: " + fmtIST(nowMs, true);
+        const tMs = parseIST(state.releaseDate, state.releaseTime);
+        const cdD = document.getElementById("cdDays"), cdH = document.getElementById("cdHours"), cdM = document.getElementById("cdMins"), cdS = document.getElementById("cdSecs");
+        const bdClock = document.getElementById("bdBigClock"), bdSub = document.getElementById("bdSubLine");
+        const hl = document.getElementById("heroHeadline"), tg = document.getElementById("heroTarget");
 
-        if (targetMs === null) {
+        if (tMs === null) {
           cdD.textContent = cdH.textContent = cdM.textContent = cdS.textContent = "--";
-          hl.textContent = "Release Date Not Set";
+          bdClock.textContent = "-- : -- : -- : --";
+          hl.textContent = "Release Schedule Not Yet Confirmed";
           tg.textContent = "Target Release: Not set";
-          dt.textContent = "Set a date & time (IST) in Reminders & Sync after confirming officially on ttdevasthanams.ap.gov.in.";
+          bdSub.textContent = "Set the official IST release date in Reminders & Sync after checking ttdevasthanams.ap.gov.in.";
           return;
         }
-
-        const totalSec = Math.floor((targetMs - nowMs) / 1000);
-        tg.textContent = "Target Release: " + formatIST(targetMs);
-
-        if (totalSec > 0) {
-          cdD.textContent = pad(Math.floor(totalSec / 86400));
-          cdH.textContent = pad(Math.floor((totalSec % 86400) / 3600));
-          cdM.textContent = pad(Math.floor((totalSec % 3600) / 60));
-          cdS.textContent = pad(totalSec % 60);
-          if (totalSec <= 3600) {
-            hl.textContent = "Quota Release Soon";
-            dt.textContent = "Open ttdevasthanams.ap.gov.in shortly and verify your login & OTP readiness.";
-          } else {
-            hl.textContent = "Countdown to Target Quota Release";
-            dt.textContent = "Use this time to finish your checklist and verify the exact schedule officially.";
-          }
-        } else if (Math.abs(totalSec) <= 3600) {
+        const sec = Math.floor((tMs - nowMs) / 1000);
+        tg.textContent = "Target Release: " + fmtIST(tMs);
+        if (sec > 0) {
+          const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+          cdD.textContent = pad(d); cdH.textContent = pad(h); cdM.textContent = pad(m); cdS.textContent = pad(s);
+          bdClock.textContent = `${pad(d)}d : ${pad(h)}h : ${pad(m)}m : ${pad(s)}s`;
+          hl.textContent = sec <= 3600 ? "Quota Release Soon" : "Countdown to Quota Release";
+          bdSub.textContent = `Target: ${fmtIST(tMs)}`;
+        } else if (Math.abs(sec) <= 3600) {
           cdD.textContent = cdH.textContent = cdM.textContent = cdS.textContent = "00";
-          hl.textContent = "Target Release Window Is Open";
-          dt.textContent = "Check the official TTD portal manually now. Complete OTP, queue, verification, and payment yourself.";
+          bdClock.textContent = "RELEASE WINDOW OPEN";
+          hl.textContent = "Release Window Open";
+          bdSub.textContent = "Open ttdevasthanams.ap.gov.in manually now.";
         } else {
           cdD.textContent = cdH.textContent = cdM.textContent = cdS.textContent = "--";
+          bdClock.textContent = "-- : -- : -- : --";
           hl.textContent = "Scheduled Time Has Passed";
-          dt.textContent = "Check ttdevasthanams.ap.gov.in for current March 2027 status or update your target date.";
+          bdSub.textContent = "Check ttdevasthanams.ap.gov.in or update the release date.";
         }
       }
 
       function checkReminders() {
-        if (!state.notifEnabled || inQuietHours()) return;
-        const targetMs = parseTargetIST(state.releaseDate, state.releaseTime);
-        if (targetMs === null) return;
-        const tNorm = normalizeTimeHHMM(state.releaseTime) || "10:00";
-        const targetKey = `${state.releaseDate}|${tNorm}`;
-        if (state.firedKey !== targetKey) {
-          state.firedKey = targetKey;
-          state.fired = [];
-        }
-        const remSec = (targetMs - Date.now()) / 1000;
+        if (!state.notifEnabled || !state.releaseVerified || inQuietHours()) return;
+        const tMs = parseIST(state.releaseDate, state.releaseTime);
+        if (tMs === null) return;
+        const key = `${state.releaseDate}|${normTime(state.releaseTime) || "10:00"}`;
+        if (state.firedKey !== key) { state.firedKey = key; state.fired = []; }
+        const remSec = (tMs - Date.now()) / 1000;
         if (remSec < -600) return;
-
         const crossed = REMINDER_OFFSETS
           .filter(o => state.offsets[o.key] && !state.fired.includes(o.key) && remSec <= o.mins * 60)
           .sort((a, b) => a.mins - b.mins);
         if (!crossed.length) return;
-
         const urgent = crossed[0];
         crossed.forEach(o => { if (!state.fired.includes(o.key)) state.fired.push(o.key); });
         saveState();
-        const note = state.releaseVerified ? "" : " (Verify official schedule on TTD portal.)";
-        if (urgent.mins === 0) {
-          sendNotification("TTD Quota Release Time!", `Target time reached for March 2027 ₹300 Darshan (${formatIST(targetMs)}). Open ttdevasthanams.ap.gov.in manually.${note}`);
-        } else {
-          sendNotification(`TTD Reminder: ${urgent.label}`, `March 2027 ₹300 Darshan target release is at ${formatIST(targetMs)}. Check your checklist & login readiness.${note}`);
-        }
-        refreshNextAlertBadges();
+        notify(
+          urgent.mins === 0 ? "TTD Quota Release Time!" : `TTD Reminder: ${urgent.label}`,
+          `Official March 2027 ₹300 Darshan release (${fmtIST(tMs)}). Open ttdevasthanams.ap.gov.in manually.`
+        );
+        renderNextAlert();
       }
 
-      function refreshNextAlertBadges() {
-        const info = getNextReminderInfo();
-        const pill = document.getElementById("nextAlertPill");
-        if (pill) {
-          pill.className = `pill ${info.active ? "pill-info" : "pill-neutral"}`;
-          pill.textContent = info.text;
-        }
-        const dash = document.getElementById("dashNotifSub");
-        if (dash) {
-          dash.textContent = state.notifEnabled
-            ? `${info.text}. For OS alerts even when browser is closed, export .ics or run the Python desktop app.`
-            : "Browser reminders are currently paused. Enable them in Reminders & Sync.";
-        }
-      }
-
-      function updateStatus(newStatus) {
-        if (!BOOKING_STATUS_OPTIONS.includes(newStatus) || newStatus === state.bookingStatus) return;
-        state.bookingStatus = newStatus;
-        state.statusHistory.unshift({ status: newStatus, timestamp: formatIST(Date.now()) });
-        state.statusHistory = state.statusHistory.slice(0, 25);
-        saveState();
-        renderStatusTimeline();
-        document.getElementById("quickStatus").value = newStatus;
-        showBanner(`Manual booking status updated to: ${newStatus}`, "success");
-        if (state.statusNotifEnabled) {
-          sendNotification("TTD Status Updated", `March 2027 ₹300 Darshan tracker set to: ${newStatus}`);
-        }
-      }
-
-      function renderStatusTimeline() {
-        const host = document.getElementById("statusTimeline");
-        const cur = state.bookingStatus;
-        const isRetrying = cur === "Slot Unavailable / Retrying";
-        const activeIdx = TIMELINE_STEPS.findIndex(s => s.key === cur);
-
-        host.innerHTML = TIMELINE_STEPS.map((s, idx) => {
-          let cls = "tl-step";
-          let mark = String(idx + 1);
-          if (isRetrying) {
-            cls += " retrying";
-            mark = "○";
-          } else if (idx < activeIdx) {
-            cls += " done";
-            mark = "✓";
-          } else if (idx === activeIdx) {
-            cls += " active";
-            mark = "●";
-          }
-          return `<button type="button" class="${cls}" data-step="${s.key}"><span>${mark}</span><span>${s.label}</span></button>`;
-        }).join("");
-
-        host.querySelectorAll("[data-step]").forEach(btn => {
-          btn.addEventListener("click", () => updateStatus(btn.dataset.step));
-        });
-
-        const line = document.getElementById("statusHistoryLine");
-        const recent = state.statusHistory.slice(0, 3).map(h => `${h.status} (${h.timestamp})`).join("  •  ");
-        line.textContent = `Current: ${cur}.  ` + (recent ? `Recent: ${recent}` : "Click any step above or pick from the dropdown to record manual progress.");
-      }
-
-      function fillSelect(id, options, val) {
+      function fillSelect(id, opts, val) {
         const el = document.getElementById(id);
-        el.innerHTML = options.map(o => `<option value="${o.replace(/"/g, "&quot;")}">${o}</option>`).join("");
-        el.value = options.includes(val) ? val : options[0];
+        el.innerHTML = opts.map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join("");
+        el.value = opts.includes(val) ? val : opts[0];
       }
 
-      function applyTheme(theme) {
-        state.theme = theme === "dark" ? "dark" : "light";
+      function applyTheme(t) {
+        state.theme = t === "light" ? "light" : "dark";
         document.documentElement.setAttribute("data-theme", state.theme);
-        document.getElementById("themeLight").classList.toggle("active", state.theme === "light");
         document.getElementById("themeDark").classList.toggle("active", state.theme === "dark");
-        const mobBtn = document.getElementById("mobileThemeBtn");
-        if (mobBtn) mobBtn.textContent = state.theme === "dark" ? "☀️" : "🌙";
+        document.getElementById("themeLight").classList.toggle("active", state.theme === "light");
+        document.getElementById("mobileThemeBtn").textContent = state.theme === "dark" ? "Light" : "Dark";
         saveState();
       }
 
@@ -1577,372 +1107,345 @@
         document.getElementById("sidebar").classList.remove("open");
         document.getElementById("menuToggle").setAttribute("aria-expanded", "false");
         if (view === "dashboard") renderDashboard();
-        if (view === "reminders") { renderReminders(); renderLogs(); }
+        if (view === "bookingday") renderBookingDay();
+        if (view === "pilgrims") renderPilgrims();
+        if (view === "dates") renderDates();
         if (view === "checklist") renderChecklist();
-        if (view === "preparation") { renderPrep(); renderRankedDates(); }
+        if (view === "reminders") { renderReminders(); renderLogs(); }
       }
 
-      function checklistProgress() {
-        const totalAll = DEFAULT_CHECKLIST.length;
-        const compAll = DEFAULT_CHECKLIST.filter(i => state.checklist[i.id]).length;
-        const reqItems = DEFAULT_CHECKLIST.filter(i => i.req);
-        const totalReq = reqItems.length;
-        const compReq = reqItems.filter(i => state.checklist[i.id]).length;
-        return { compAll, totalAll, compReq, totalReq };
+      function chkStats() {
+        const total = CHECKLIST.length;
+        const doneAll = CHECKLIST.filter(i => state.checklist[i.id]).length;
+        const req = CHECKLIST.filter(i => i.req);
+        return { doneAll, total, doneReq: req.filter(i => state.checklist[i.id]).length, totalReq: req.length };
+      }
+
+      function missingFor(p) {
+        const m = [];
+        if (!(p.name || "").trim()) m.push("Name");
+        if (!/^\d+$/.test(String(p.age || "")) || Number(p.age) < 1 || Number(p.age) > 120) m.push("Age");
+        if (!p.idReadyOffline) m.push("Offline ID check");
+        return m;
+      }
+
+      function setStatus(newStatus) {
+        if (!STATUS_KEYS.includes(newStatus) || newStatus === state.bookingStatus) return;
+        state.bookingStatus = newStatus;
+        state.statusHistory.unshift({ status: newStatus, timestamp: fmtIST(Date.now()) });
+        state.statusHistory = state.statusHistory.slice(0, 25);
+        saveState();
+        renderTimelines();
+        document.getElementById("quickStatus").value = newStatus;
+        toast(`Status updated: ${newStatus}`, "ok");
+        if (state.statusNotifEnabled) notify("TTD Status Updated", `Tracker set to: ${newStatus}`);
+      }
+
+      function renderTimelines() {
+        const idxNow = STATUS_KEYS.indexOf(state.bookingStatus);
+        const html = BOOKING_STEPS.map((s, i) => {
+          const cls = i < idxNow ? "tl-btn done" : (i === idxNow ? "tl-btn active" : "tl-btn");
+          const mk = i < idxNow ? "✓" : (i === idxNow ? "●" : String(i + 1));
+          return `<button type="button" class="${cls}" data-st="${esc(s.key)}"><span>${mk}</span><span>${esc(s.short)}</span></button>`;
+        }).join("");
+        ["dashTimeline", "bdTimeline"].forEach(id => {
+          const el = document.getElementById(id);
+          el.innerHTML = html;
+          el.querySelectorAll("[data-st]").forEach(b => b.addEventListener("click", () => setStatus(b.dataset.st)));
+        });
+        const hist = state.statusHistory.slice(0, 3).map(h => `${h.status} (${h.timestamp})`).join(" • ");
+        document.getElementById("statusHistoryLine").textContent = `Current: ${state.bookingStatus}.` + (hist ? ` Recent: ${hist}` : " Click any step to update manually.");
+      }
+
+      function renderVerifyBadge(id) {
+        const el = document.getElementById(id);
+        const hasDate = Boolean(parseIST(state.releaseDate, state.releaseTime));
+        if (!hasDate) { el.className = "pill pill-neutral"; el.textContent = "Schedule Not Set"; }
+        else if (state.releaseVerified) { el.className = "pill pill-ok"; el.textContent = "Officially Verified"; }
+        else { el.className = "pill pill-warn"; el.textContent = "Unverified (Alerts Held)"; }
+      }
+
+      function renderNextAlert() {
+        const info = getNextReminderText();
+        const pill = document.getElementById("nextAlertPill");
+        pill.className = `pill ${info.active ? "pill-info" : "pill-neutral"}`;
+        pill.textContent = info.text;
+        document.getElementById("dashNotifSub").textContent = state.notifEnabled
+          ? `${info.text}. Browser alerts work while tab is open — use .ics or Windows app for closed-browser alerts.`
+          : "Notifications are currently paused.";
+        document.getElementById("bdNotifSummary").textContent = `Reminders: ${info.text}`;
+      }
+
+      function renderDatesListHtml(items) {
+        if (!items.length) return `<div class="empty-state">No acceptable dates added yet.</div>`;
+        return items.slice(0, 4).map((d, i) => `
+          <div class="list-row ${i === 0 ? "top-choice" : ""}" style="padding:9px 11px;margin-bottom:6px;">
+            <span class="rank-num">#${i + 1}</span>
+            <div class="list-body">
+              <div class="list-title">${esc(d.date)} • ${esc(d.slot)}</div>
+              <div class="list-sub">${esc(d.kind)}${d.note ? ` — ${esc(d.note)}` : ""}</div>
+            </div>
+          </div>
+        `).join("");
       }
 
       function renderDashboard() {
-        const badge = document.getElementById("verifyBadge");
-        const hasDate = Boolean(parseTargetIST(state.releaseDate, state.releaseTime));
-        if (!hasDate) {
-          badge.className = "pill pill-neutral";
-          badge.textContent = "Schedule Not Set";
-        } else if (state.releaseVerified) {
-          badge.className = "pill pill-ok";
-          badge.textContent = "User-Verified Official Date";
-        } else {
-          badge.className = "pill pill-warn";
-          badge.textContent = "Unverified Reference";
-        }
-
-        document.getElementById("sourceNote").textContent = state.releaseSourceNote || "";
+        renderVerifyBadge("verifyBadge");
+        document.getElementById("sourceNote").textContent = state.releaseSourceNote || DEFAULT_SOURCE_NOTE;
         document.getElementById("quickStatus").value = state.bookingStatus;
+        document.getElementById("confRefInput").value = state.confirmationRef || "";
 
-        const { compAll, totalAll, compReq, totalReq } = checklistProgress();
-        const pct = totalReq ? Math.round((compReq / totalReq) * 100) : 0;
-        document.getElementById("dashReadinessTitle").textContent = `${compReq} / ${totalReq} Required Ready`;
-        document.getElementById("dashProgressFill").style.width = `${pct}%`;
-        document.getElementById("dashReadinessSub").textContent = `${compAll} of ${totalAll} total checked • ${totalReq - compReq} required remaining`;
+        const st = chkStats();
+        const pct = st.totalReq ? Math.round((st.doneReq / st.totalReq) * 100) : 0;
+        document.getElementById("dashReadyTitle").textContent = `${st.doneReq} / ${st.totalReq} Required Ready`;
+        document.getElementById("dashReadyBar").style.width = `${pct}%`;
+        document.getElementById("dashReadySub").textContent = `${st.doneAll} of ${st.total} total items checked`;
         const rp = document.getElementById("dashReadyPill");
         rp.className = `pill ${pct === 100 ? "pill-ok" : "pill-warn"}`;
         rp.textContent = pct === 100 ? "READY ✓" : `${pct}%`;
 
-        const n = state.prep.pilgrimCount || 2;
-        document.getElementById("dashGroupLine").textContent = `Group Plan: ${n} Pilgrim${n === 1 ? "" : "s"} • ₹${(n * 300).toLocaleString("en-IN")} est. base fee • ${state.prep.travel}`;
+        const sel = state.pilgrims.filter(p => p.selected !== false);
+        document.getElementById("dashPilgrimCount").textContent = `${sel.length} selected pilgrim${sel.length === 1 ? "" : "s"} • Est. base fee: ₹${(sel.length * 300).toLocaleString("en-IN")}`;
+        document.getElementById("dashDatesList").innerHTML = renderDatesListHtml(state.datePriorities.filter(d => d.acceptable !== false));
 
-        const labels = ["#1 Primary", "#2 Backup", "#3 Backup", "#4 Backup"];
-        document.getElementById("dashDatesList").innerHTML = state.rankedDates.map((d, i) => `
-          <div class="pref-date-row ${i === 0 ? "primary" : ""}">
-            <span class="pref-rank">${labels[i]}</span>
-            <span>${d.date || "Not set"} • ${d.slot || "Any Available Slot"}</span>
-          </div>
-        `).join("");
-
-        renderStatusTimeline();
-        refreshNextAlertBadges();
+        renderTimelines();
+        renderNextAlert();
         updateCountdown();
       }
 
-      // Unified Pilgrim Sheet (Name, Age, Gender ONLY — NO IDs)
-      function renderGroupTabs() {
-        const host = document.getElementById("groupTabs");
-        host.innerHTML = GROUP_NAMES.map(g => `<button type="button" data-group="${g}" class="${g === activeGroup ? "active" : ""}">${g}</button>`).join("");
-        host.querySelectorAll("button").forEach(btn => {
-          btn.addEventListener("click", () => {
-            const next = btn.dataset.group;
-            if (next === activeGroup) return;
-            activeGroup = next;
-            document.getElementById("auditBox").className = "audit-box";
-            renderGroupTabs();
-            renderPilgrimRows();
-            showBanner(`Switched to ${activeGroup} (RAM only).`, "info");
-          });
-        });
+      function renderBookingDay() {
+        renderVerifyBadge("bdVerifyBadge");
+        const acc = state.datePriorities.filter(d => d.acceptable !== false);
+        document.getElementById("bdDatesList").innerHTML = renderDatesListHtml(acc);
+        const sel = state.pilgrims.filter(p => p.selected !== false);
+        const names = sel.map(p => p.name || "(Unnamed)").join(", ") || "None added yet";
+        document.getElementById("bdPilgrimSummary").innerHTML = `<strong>${sel.length} Selected Pilgrim${sel.length === 1 ? "" : "s"}</strong>: ${esc(names)}`;
+        const st = chkStats();
+        document.getElementById("bdChecklistSummary").textContent = `Checklist: ${st.doneReq} / ${st.totalReq} required (${st.doneAll} / ${st.total} total)`;
+        renderTimelines();
+        renderNextAlert();
+        updateCountdown();
       }
 
-      async function copyField(text, label, btn, origLabel) {
-        try {
-          await navigator.clipboard.writeText(text);
-          showBanner(`Copied ${label} to clipboard.`, "success");
-          btn.textContent = "Copied ✓";
-          btn.classList.add("btn-copied");
-          setTimeout(() => { btn.textContent = origLabel; btn.classList.remove("btn-copied"); }, 1400);
-        } catch {
-          showBanner("Clipboard blocked by browser permissions. Copy manually.", "warning");
+      function renderPilgrims() {
+        const all = state.pilgrims;
+        const selCount = all.filter(p => p.selected !== false).length;
+        document.getElementById("pilgrimCountTitle").textContent = `${all.length} Pilgrim${all.length === 1 ? "" : "s"} (${selCount} Selected)`;
+
+        const groups = ["All", ...new Set(all.map(p => p.group || "Family"))];
+        if (!groups.includes(groupFilter)) groupFilter = "All";
+        const gbar = document.getElementById("groupFilterBar");
+        gbar.innerHTML = groups.map(g => `<button type="button" class="chip ${g === groupFilter ? "active" : ""}" data-g="${esc(g)}">${esc(g)}</button>`).join("");
+        gbar.querySelectorAll("button").forEach(b => b.addEventListener("click", () => { groupFilter = b.dataset.g; renderPilgrims(); }));
+
+        const shown = groupFilter === "All" ? all : all.filter(p => (p.group || "Family") === groupFilter);
+        const list = document.getElementById("pilgrimList");
+        if (!shown.length) {
+          list.innerHTML = `<div class="empty-state">No pilgrims added yet. Add family or group members above (do not enter Aadhaar or passport numbers).</div>`;
+          return;
         }
-      }
-
-      function updateIdBadge(el, raw) {
-        const res = validateAadhaarOrId(raw);
-        if (res.empty) { el.className = "pill pill-neutral"; el.textContent = "Not saved"; }
-        else if (res.ok) { el.className = "pill pill-ok"; el.textContent = res.msg; }
-        else { el.className = "pill pill-danger"; el.textContent = res.msg; }
-      }
-
-      function renderPilgrimRows() {
-        const rows = groupStore[activeGroup];
-        const host = document.getElementById("pilgrimRows");
-        host.innerHTML = rows.map((p, idx) => `
-          <div class="pilgrim-card">
-            <div class="pilgrim-row">
-              <span class="p-badge">P${idx + 1}</span>
-              <input type="text" data-pname="${idx}" placeholder="Pilgrim ${idx + 1} Full Name (as on offline photo ID)" value="${(p.name || "").replace(/"/g, "&quot;")}" />
-              <button class="btn btn-primary btn-sm" type="button" data-copyname="${idx}">Copy Name</button>
-              <input type="text" data-page="${idx}" placeholder="Age" maxlength="3" inputmode="numeric" value="${(p.age || "").replace(/"/g, "&quot;")}" />
-              <button class="btn btn-subtle btn-sm" type="button" data-copyage="${idx}">Copy Age</button>
-              <select data-pgender="${idx}" aria-label="Pilgrim ${idx + 1} gender">
-                ${GENDER_OPTIONS.map(g => `<option value="${g}" ${g === p.gender ? "selected" : ""}>${g}</option>`).join("")}
-              </select>
-              ${rows.length > 1
-                ? `<button class="btn btn-sm" type="button" data-premove="${idx}" aria-label="Remove Pilgrim ${idx + 1}" style="background:transparent;color:var(--danger-text);padding:6px 8px;">✕</button>`
-                : `<span></span>`}
+        list.innerHTML = shown.map(p => {
+          const miss = missingFor(p);
+          return `
+            <div class="list-row ${miss.length ? "" : "done"}">
+              <input type="checkbox" data-psel="${esc(p.id)}" ${p.selected !== false ? "checked" : ""} aria-label="Select ${esc(p.name)}" style="width:18px;height:18px;accent-color:var(--primary);cursor:pointer;" />
+              <div class="list-body">
+                <div class="list-title">${esc(p.name || "(Unnamed)")} <span class="muted">• Age ${esc(p.age || "?")} • ${esc(p.gender)}</span></div>
+                <div class="list-sub">Group: ${esc(p.group || "Family")} • Offline ID: ${esc(p.idTypeLabel || "Aadhaar")}</div>
+              </div>
+              <span class="pill ${miss.length ? "pill-warn" : "pill-ok"}">${miss.length ? `Missing: ${esc(miss.join(", "))}` : "READY ✓"}</span>
+              <button class="btn btn-subtle btn-sm" type="button" data-pedit="${esc(p.id)}">Edit</button>
+              <button class="btn btn-err btn-sm" type="button" data-pdel="${esc(p.id)}">Delete</button>
             </div>
-            <div class="pilgrim-id-row">
-              <span class="subtle" style="font-weight:700;text-align:center;">ID</span>
-              <input type="${showIds ? "text" : "password"}" autocomplete="off" data-pid="${idx}" placeholder="Aadhaar / Photo ID No. (masked • RAM only, never saved)" value="${(p.idNum || "").replace(/"/g, "&quot;")}" />
-              <button class="btn btn-sm" style="background:var(--gold-soft-bg);color:var(--gold-soft-text);" type="button" data-copyid="${idx}">Copy ID</button>
-              <span class="pill pill-neutral" data-pidstatus="${idx}" style="justify-content:center;">Not saved</span>
+          `;
+        }).join("");
+
+        list.querySelectorAll("[data-psel]").forEach(cb => cb.addEventListener("change", () => {
+          const item = state.pilgrims.find(x => x.id === cb.dataset.psel);
+          if (item) { item.selected = cb.checked; saveState(); renderPilgrims(); }
+        }));
+        list.querySelectorAll("[data-pedit]").forEach(btn => btn.addEventListener("click", () => {
+          const p = state.pilgrims.find(x => x.id === btn.dataset.pedit);
+          if (!p) return;
+          editingPilgrimId = p.id;
+          document.getElementById("pFormTitle").textContent = `Edit Pilgrim: ${p.name}`;
+          document.getElementById("pSaveBtn").textContent = "Save Changes";
+          document.getElementById("pCancelBtn").style.display = "inline-flex";
+          document.getElementById("pName").value = p.name || "";
+          document.getElementById("pAge").value = p.age || "";
+          document.getElementById("pGroup").value = p.group || "Family";
+          document.getElementById("pGender").value = p.gender || GENDER_OPTS[0];
+          document.getElementById("pIdType").value = p.idTypeLabel || ID_TYPE_LABELS[0];
+          document.getElementById("pIdReady").checked = Boolean(p.idReadyOffline);
+        }));
+        list.querySelectorAll("[data-pdel]").forEach(btn => btn.addEventListener("click", () => {
+          if (!confirm("Delete this pilgrim profile?")) return;
+          state.pilgrims = state.pilgrims.filter(x => x.id !== btn.dataset.pdel);
+          if (editingPilgrimId === btn.dataset.pdel) resetPilgrimForm();
+          saveState(); renderPilgrims(); toast("Pilgrim removed.", "info");
+        }));
+      }
+
+      function resetPilgrimForm() {
+        editingPilgrimId = null;
+        document.getElementById("pFormTitle").textContent = "Add Pilgrim";
+        document.getElementById("pSaveBtn").textContent = "Add Pilgrim";
+        document.getElementById("pCancelBtn").style.display = "none";
+        document.getElementById("pName").value = "";
+        document.getElementById("pAge").value = "";
+        document.getElementById("pGroup").value = "Family";
+        document.getElementById("pGender").value = GENDER_OPTS[0];
+        document.getElementById("pIdType").value = ID_TYPE_LABELS[0];
+        document.getElementById("pIdReady").checked = false;
+      }
+
+      function renderDates() {
+        const list = document.getElementById("dpList");
+        if (!state.datePriorities.length) {
+          list.innerHTML = `<div class="empty-state">No preferred or backup dates yet. Add one above.</div>`;
+        } else {
+          list.innerHTML = state.datePriorities.map((d, i) => `
+            <div class="list-row ${i === 0 && d.acceptable !== false ? "top-choice" : ""}">
+              <span class="rank-num">#${i + 1}</span>
+              <label class="check-row" style="margin:0;">
+                <input type="checkbox" data-dpacc="${i}" ${d.acceptable !== false ? "checked" : ""} />
+                <span class="subtle">Acceptable</span>
+              </label>
+              <div class="list-body">
+                <div class="list-title">${esc(d.date)} • ${esc(d.slot)}</div>
+                <div class="list-sub">${esc(d.kind)}${d.note ? ` — ${esc(d.note)}` : ""}</div>
+              </div>
+              <button class="btn btn-subtle btn-sm" type="button" data-dpmove="${i}:-1" aria-label="Move up">▲</button>
+              <button class="btn btn-subtle btn-sm" type="button" data-dpmove="${i}:1" aria-label="Move down">▼</button>
+              <button class="btn btn-err btn-sm" type="button" data-dpdel="${i}" aria-label="Delete">✕</button>
             </div>
-          </div>
-        `).join("");
-
-        rows.forEach((p, idx) => updateIdBadge(host.querySelector(`[data-pidstatus="${idx}"]`), p.idNum));
-
-        host.querySelectorAll("[data-pname]").forEach(el => {
-          el.addEventListener("input", () => { rows[Number(el.dataset.pname)].name = el.value; });
-        });
-        host.querySelectorAll("[data-page]").forEach(el => {
-          el.addEventListener("input", () => { rows[Number(el.dataset.page)].age = el.value; });
-        });
-        host.querySelectorAll("[data-pid]").forEach(el => {
-          el.addEventListener("input", () => {
-            const i = Number(el.dataset.pid);
-            rows[i].idNum = el.value;
-            updateIdBadge(host.querySelector(`[data-pidstatus="${i}"]`), el.value);
-          });
-        });
-        host.querySelectorAll("[data-pgender]").forEach(el => {
-          el.addEventListener("change", () => { rows[Number(el.dataset.pgender)].gender = el.value; });
-        });
-        host.querySelectorAll("[data-copyname]").forEach(btn => {
-          btn.addEventListener("click", async () => {
-            const i = Number(btn.dataset.copyname);
-            const val = (rows[i].name || "").trim();
-            if (!val) { showBanner(`Pilgrim ${i + 1} name is empty.`, "warning"); return; }
-            const [ok, msg] = validateNoSensitive(val);
-            if (!ok) { showBanner(msg, "error"); return; }
-            await copyField(val, `Pilgrim ${i + 1} name`, btn, "Copy Name");
-          });
-        });
-        host.querySelectorAll("[data-copyage]").forEach(btn => {
-          btn.addEventListener("click", async () => {
-            const i = Number(btn.dataset.copyage);
-            const val = (rows[i].age || "").trim();
-            if (!/^\d+$/.test(val) || Number(val) < 1 || Number(val) > 120) {
-              showBanner(`Pilgrim ${i + 1} age must be a whole number (1–120).`, "error");
-              return;
-            }
-            await copyField(val, `Pilgrim ${i + 1} age`, btn, "Copy Age");
-          });
-        });
-        host.querySelectorAll("[data-copyid]").forEach(btn => {
-          btn.addEventListener("click", async () => {
-            const i = Number(btn.dataset.copyid);
-            const val = (rows[i].idNum || "").trim();
-            if (!val) { showBanner(`Pilgrim ${i + 1} Aadhaar / ID is empty.`, "warning"); return; }
-            await copyField(val, `Pilgrim ${i + 1} ID (paste on TTD only; clear Win+V after)`, btn, "Copy ID");
-          });
-        });
-        host.querySelectorAll("[data-premove]").forEach(btn => {
-          btn.addEventListener("click", () => {
-            rows.splice(Number(btn.dataset.premove), 1);
-            renderPilgrimRows();
-          });
-        });
-      }
-
-      function renderPrep() {
-        const seg = document.getElementById("pilgrimSeg");
-        seg.innerHTML = [1, 2, 3, 4, 5, 6].map(n => `<button type="button" data-n="${n}" class="${n === state.prep.pilgrimCount ? "active" : ""}">${n}</button>`).join("");
-        seg.querySelectorAll("button").forEach(btn => {
-          btn.addEventListener("click", () => {
-            state.prep.pilgrimCount = Number(btn.dataset.n);
-            document.getElementById("costBadge").textContent = `Estimated Base Ticket Fee: ₹${(state.prep.pilgrimCount * 300).toLocaleString("en-IN")}`;
-            seg.querySelectorAll("button").forEach(b => b.classList.toggle("active", Number(b.dataset.n) === state.prep.pilgrimCount));
-          });
-        });
-        document.getElementById("costBadge").textContent = `Estimated Base Ticket Fee: ₹${((state.prep.pilgrimCount || 2) * 300).toLocaleString("en-IN")}`;
-        document.getElementById("prefStart").value = state.prep.start || "";
-        document.getElementById("prefEnd").value = state.prep.end || "";
-        document.getElementById("prefBackup").value = state.prep.backup || "";
-        fillSelect("prefSlot", TIME_SLOT_OPTIONS, state.prep.slot);
-        fillSelect("prefAccom", ACCOMMODATION_OPTIONS, state.prep.accom);
-        fillSelect("prefTravel", TRAVEL_MODE_OPTIONS, state.prep.travel);
-        document.getElementById("prefCity").value = state.prep.city || "";
-        document.getElementById("prefAccess").value = state.prep.access || "";
-        document.getElementById("prefNotes").value = state.prep.notes || "";
-        document.getElementById("prepUpdated").textContent = state.prep.updatedAt ? `Last saved: ${state.prep.updatedAt}` : "";
-      }
-
-      function renderRankedDates() {
-        const labels = ["#1 Primary", "#2 Backup", "#3 Backup", "#4 Backup"];
-        document.getElementById("rankedDatesList").innerHTML = state.rankedDates.map((item, idx) => `
-          <div class="rank-row">
-            <span class="pill ${idx === 0 ? "pill-warn" : "pill-neutral"}" style="justify-content:center;padding:8px 10px;">${labels[idx]}</span>
-            <input type="date" data-rdate="${idx}" value="${item.date || ""}" />
-            <select data-rslot="${idx}">
-              ${TIME_SLOT_OPTIONS.map(s => `<option value="${s.replace(/"/g, "&quot;")}" ${s === item.slot ? "selected" : ""}>${s}</option>`).join("")}
-            </select>
-          </div>
-        `).join("");
+          `).join("");
+          list.querySelectorAll("[data-dpacc]").forEach(cb => cb.addEventListener("change", () => {
+            state.datePriorities[Number(cb.dataset.dpacc)].acceptable = cb.checked;
+            saveState(); renderDates();
+          }));
+          list.querySelectorAll("[data-dpmove]").forEach(btn => btn.addEventListener("click", () => {
+            const [i, d] = btn.dataset.dpmove.split(":").map(Number);
+            const t = i + d;
+            if (t < 0 || t >= state.datePriorities.length) return;
+            [state.datePriorities[i], state.datePriorities[t]] = [state.datePriorities[t], state.datePriorities[i]];
+            saveState(); renderDates();
+          }));
+          list.querySelectorAll("[data-dpdel]").forEach(btn => btn.addEventListener("click", () => {
+            if (!confirm("Remove this date?")) return;
+            state.datePriorities.splice(Number(btn.dataset.dpdel), 1);
+            saveState(); renderDates(); toast("Date removed.", "info");
+          }));
+        }
+        fillSelect("tripAccom", ACCOM_OPTS, state.trip.accom);
+        fillSelect("tripTravel", TRAVEL_OPTS, state.trip.travel);
+        document.getElementById("tripCity").value = state.trip.city || "";
+        document.getElementById("tripNotes").value = state.trip.notes || "";
       }
 
       function renderChecklist() {
-        const reqCount = DEFAULT_CHECKLIST.filter(i => i.req).length;
-        const remCount = DEFAULT_CHECKLIST.filter(i => !state.checklist[i.id]).length;
+        const st = chkStats();
+        const pct = st.totalReq ? Math.round((st.doneReq / st.totalReq) * 100) : 0;
+        document.getElementById("chkTitle").textContent = `${st.doneReq} / ${st.totalReq} Required Ready`;
+        document.getElementById("chkBar").style.width = `${pct}%`;
+        document.getElementById("chkSub").textContent = `Overall: ${st.doneAll} / ${st.total} complete • ${st.totalReq - st.doneReq} required remaining`;
+        const b = document.getElementById("chkBadge");
+        b.className = `pill ${pct === 100 ? "pill-ok" : "pill-warn"}`;
+        b.textContent = pct === 100 ? "All Required Ready ✓" : `${pct}% Required`;
+
         const filters = [
-          { key: "All", label: `All (${DEFAULT_CHECKLIST.length})` },
-          { key: "Required", label: `Required (${reqCount})` },
-          { key: "Remaining", label: `Remaining (${remCount})` }
+          { key: "All", label: `All (${CHECKLIST.length})` },
+          { key: "Required", label: `Required (${st.totalReq})` },
+          { key: "Remaining", label: `Remaining (${st.total - st.doneAll})` }
         ];
-        [...new Set(DEFAULT_CHECKLIST.map(i => i.cat))].forEach(cat => {
-          const catItems = DEFAULT_CHECKLIST.filter(i => i.cat === cat);
-          const done = catItems.filter(i => state.checklist[i.id]).length;
-          filters.push({ key: cat, label: `${cat} (${done}/${catItems.length})` });
+        [...new Set(CHECKLIST.map(i => i.cat))].forEach(c => {
+          const ci = CHECKLIST.filter(x => x.cat === c);
+          filters.push({ key: c, label: `${c} (${ci.filter(x => state.checklist[x.id]).length}/${ci.length})` });
         });
+        const fb = document.getElementById("chkFilters");
+        fb.innerHTML = filters.map(f => `<button type="button" class="chip ${f.key === chkFilter ? "active" : ""}" data-cf="${esc(f.key)}">${esc(f.label)}</button>`).join("");
+        fb.querySelectorAll("button").forEach(btn => btn.addEventListener("click", () => { chkFilter = btn.dataset.cf; renderChecklist(); }));
 
-        const fbar = document.getElementById("chkFilters");
-        fbar.innerHTML = filters.map(f => `<button type="button" class="filter-chip ${f.key === activeChkFilter ? "active" : ""}" data-filter="${f.key}">${f.label}</button>`).join("");
-        fbar.querySelectorAll("button").forEach(btn => {
-          btn.addEventListener("click", () => { activeChkFilter = btn.dataset.filter; renderChecklist(); });
-        });
+        let items = CHECKLIST;
+        if (chkFilter === "Required") items = CHECKLIST.filter(i => i.req);
+        else if (chkFilter === "Remaining") items = CHECKLIST.filter(i => !state.checklist[i.id]);
+        else if (chkFilter !== "All") items = CHECKLIST.filter(i => i.cat === chkFilter);
 
-        const { compAll, totalAll, compReq, totalReq } = checklistProgress();
-        const pct = totalReq ? Math.round((compReq / totalReq) * 100) : 0;
-        document.getElementById("chkTitle").textContent = `${compReq} / ${totalReq} Required Items Ready`;
-        document.getElementById("chkProgressFill").style.width = `${pct}%`;
-        document.getElementById("chkSub").textContent = `Overall: ${compAll} / ${totalAll} complete  •  Required remaining: ${totalReq - compReq}`;
-        const badge = document.getElementById("chkPctBadge");
-        badge.className = `pill ${pct === 100 ? "pill-ok" : "pill-warn"}`;
-        badge.textContent = pct === 100 ? "All Required Ready ✓" : `${pct}% Required`;
-
-        let items = DEFAULT_CHECKLIST;
-        if (activeChkFilter === "Required") items = DEFAULT_CHECKLIST.filter(i => i.req);
-        else if (activeChkFilter === "Remaining") items = DEFAULT_CHECKLIST.filter(i => !state.checklist[i.id]);
-        else if (activeChkFilter !== "All") items = DEFAULT_CHECKLIST.filter(i => i.cat === activeChkFilter);
-
-        const container = document.getElementById("chkGroups");
+        const host = document.getElementById("chkGroups");
         if (!items.length) {
-          container.innerHTML = `<div class="card" style="background:var(--success-bg);color:var(--success-text);font-weight:700;">✓ No items left in this filter — you are all caught up!</div>`;
+          host.innerHTML = `<div class="empty-state" style="color:var(--ok-ink);background:var(--ok-bg);">✓ Everything in this filter is complete.</div>`;
           return;
         }
-
         const groups = {};
-        items.forEach(item => (groups[item.cat] = groups[item.cat] || []).push(item));
-        container.innerHTML = Object.entries(groups).map(([cat, catItems]) => {
-          const doneInCat = catItems.filter(i => state.checklist[i.id]).length;
+        items.forEach(i => (groups[i.cat] = groups[i.cat] || []).push(i));
+        host.innerHTML = Object.entries(groups).map(([cat, list]) => {
+          const dCount = list.filter(i => state.checklist[i.id]).length;
           return `
             <div class="card">
-              <div class="chk-group-head">
-                <div class="chk-group-title">${cat}</div>
-                <span class="pill ${doneInCat === catItems.length ? "pill-ok" : "pill-neutral"}">${doneInCat} / ${catItems.length} done</span>
+              <div class="card-head">
+                <span class="kicker" style="color:var(--gold-ink);">${esc(cat)}</span>
+                <span class="pill ${dCount === list.length ? "pill-ok" : "pill-neutral"}">${dCount}/${list.length} done</span>
               </div>
-              ${catItems.map(item => {
+              ${list.map(item => {
                 const done = !!state.checklist[item.id];
-                const badgeCls = done ? "pill-ok" : (item.req ? "pill-danger" : "pill-neutral");
-                const badgeTxt = done ? "DONE ✓" : (item.req ? "REQUIRED" : "OPTIONAL");
                 return `
-                  <div class="chk-item ${done ? "done" : ""}">
-                    <input type="checkbox" id="c_${item.id}" data-id="${item.id}" ${done ? "checked" : ""} />
-                    <div class="chk-body">
-                      <div class="chk-top">
-                        <label class="chk-title" for="c_${item.id}">${item.title}</label>
-                        <span class="pill ${badgeCls}">${badgeTxt}</span>
-                      </div>
-                      <div class="chk-desc">${item.desc}</div>
+                  <label class="list-row ${done ? "done" : ""}" style="cursor:pointer;">
+                    <input type="checkbox" data-cid="${item.id}" ${done ? "checked" : ""} style="width:18px;height:18px;accent-color:var(--ok-bar);flex-shrink:0;" />
+                    <div class="list-body">
+                      <div class="list-title">${esc(item.title)}</div>
+                      <div class="list-sub">${esc(item.desc)}</div>
                     </div>
-                  </div>
+                    <span class="pill ${done ? "pill-ok" : (item.req ? "pill-err" : "pill-neutral")}">${done ? "DONE ✓" : (item.req ? "REQUIRED" : "OPTIONAL")}</span>
+                  </label>
                 `;
               }).join("")}
             </div>
           `;
         }).join("");
-
-        container.querySelectorAll('input[type="checkbox"]').forEach(cb => {
-          cb.addEventListener("change", () => {
-            state.checklist[cb.dataset.id] = cb.checked;
-            saveState();
-            renderChecklist();
-            renderDashboard();
-          });
-        });
+        host.querySelectorAll("[data-cid]").forEach(cb => cb.addEventListener("change", () => {
+          state.checklist[cb.dataset.cid] = cb.checked;
+          saveState(); renderChecklist();
+        }));
       }
 
       function renderReminders() {
         document.getElementById("relDate").value = state.releaseDate || "";
-        document.getElementById("relTime").value = normalizeTimeHHMM(state.releaseTime) || "10:00";
+        document.getElementById("relTime").value = normTime(state.releaseTime) || "10:00";
         document.getElementById("relSource").value = state.releaseSourceNote || "";
         document.getElementById("relVerified").checked = Boolean(state.releaseDate && state.releaseVerified);
         document.getElementById("notifEnabled").checked = !!state.notifEnabled;
         document.getElementById("statusNotifEnabled").checked = !!state.statusNotifEnabled;
         document.getElementById("soundEnabled").checked = state.soundEnabled !== false;
         document.getElementById("quietEnabled").checked = !!state.quietEnabled;
-        document.getElementById("quietStart").value = normalizeTimeHHMM(state.quietStart) || "23:00";
-        document.getElementById("quietEnd").value = normalizeTimeHHMM(state.quietEnd) || "06:30";
+        document.getElementById("quietStart").value = normTime(state.quietStart) || "23:00";
+        document.getElementById("quietEnd").value = normTime(state.quietEnd) || "06:30";
         document.getElementById("offsetGrid").innerHTML = REMINDER_OFFSETS.map(o => `
-          <label class="switch-row" style="margin:2px 0;">
-            <input type="checkbox" data-offset="${o.key}" ${state.offsets[o.key] ? "checked" : ""} />
-            <span>${o.label}</span>
-          </label>
+          <label class="check-row"><input type="checkbox" data-off="${o.key}" ${state.offsets[o.key] ? "checked" : ""} /><span>${esc(o.label)}</span></label>
         `).join("");
-        refreshNextAlertBadges();
+        renderNextAlert();
       }
 
       function renderLogs() {
-        const list = document.getElementById("notifLogList");
-        if (!state.logs.length) {
-          list.innerHTML = `<p class="subtle">No notifications recorded yet. Click "Send Test Notification" to verify alerts.</p>`;
-          return;
-        }
-        list.innerHTML = state.logs.slice(0, 12).map(l => `
-          <div class="log-item">
-            <div class="log-head">
-              <span>${l.title} • ${l.time}</span>
-              <span class="pill pill-info">${l.channel}</span>
+        const el = document.getElementById("notifLogList");
+        if (!state.logs.length) { el.innerHTML = `<div class="empty-state">No notification events recorded yet.</div>`; return; }
+        el.innerHTML = state.logs.slice(0, 12).map(l => `
+          <div class="list-row" style="padding:9px 12px;">
+            <div class="list-body">
+              <div class="list-title">${esc(l.title)} <span class="subtle">• ${esc(l.time)}</span></div>
+              <div class="list-sub">${esc(l.message)} [${esc(l.status)}]</div>
             </div>
-            <div class="log-msg">${l.message} [${l.status}]</div>
+            <span class="pill pill-info">${esc(l.channel)}</span>
           </div>
         `).join("");
       }
 
-      function triggerDownload(filename, content, mime) {
+      function downloadFile(name, content, mime) {
         const blob = new Blob([content], { type: mime });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
+        a.href = url; a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
-      }
-
-      function buildIcsString(targetMs, alarmsMins, verified) {
-        const fmt = ms => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
-        const start = fmt(targetMs);
-        const end = fmt(targetMs + 30 * 60000);
-        const stamp = fmt(Date.now());
-        const verLabel = verified ? "User-Verified Schedule" : "Unverified Reference — Confirm Officially";
-        const lines = [
-          "BEGIN:VCALENDAR",
-          "VERSION:2.0",
-          "PRODID:-//TTD 300 Darshan Assistant//March 2027//EN",
-          "CALSCALE:GREGORIAN",
-          "METHOD:PUBLISH",
-          "BEGIN:VEVENT",
-          `UID:ttd-sed-march-2027-${start}@local-assistant`,
-          `DTSTAMP:${stamp}`,
-          `DTSTART:${start}`,
-          `DTEND:${end}`,
-          "SUMMARY:TTD ₹300 Special Entry Darshan — March 2027 Target Release",
-          `DESCRIPTION:Official Portal: https://ttdevasthanams.ap.gov.in/\\nStatus: ${verLabel}\\nComplete login\\, OTP\\, CAPTCHA\\, ID entry\\, and payment manually.`,
-          "URL:https://ttdevasthanams.ap.gov.in/"
-        ];
-        alarmsMins.sort((a, b) => b - a).forEach(m => {
-          lines.push("BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:TTD March 2027 Darshan reminder (${m} min before)`, `TRIGGER:${m === 0 ? "PT0M" : `-PT${m}M`}`, "END:VALARM");
-        });
-        lines.push("END:VEVENT", "END:VCALENDAR", "");
-        return lines.join("\r\n");
       }
 
       // Wire events
@@ -1951,389 +1454,319 @@
         document.getElementById("menuToggle").setAttribute("aria-expanded", String(open));
       });
       document.getElementById("mobileThemeBtn").addEventListener("click", () => applyTheme(state.theme === "dark" ? "light" : "dark"));
+      document.getElementById("themeDark").addEventListener("click", () => applyTheme("dark"));
+      document.getElementById("themeLight").addEventListener("click", () => applyTheme("light"));
+      document.getElementById("toastClose").addEventListener("click", () => document.getElementById("toast").classList.remove("show"));
       document.querySelectorAll(".nav-btn").forEach(b => b.addEventListener("click", () => navigate(b.dataset.view)));
       document.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click", () => navigate(b.dataset.goto)));
-      document.getElementById("themeLight").addEventListener("click", () => applyTheme("light"));
-      document.getElementById("themeDark").addEventListener("click", () => applyTheme("dark"));
-      document.getElementById("bannerClose").addEventListener("click", () => document.getElementById("banner").classList.remove("show"));
 
-      fillSelect("quickStatus", BOOKING_STATUS_OPTIONS, state.bookingStatus);
-      document.getElementById("quickStatus").addEventListener("change", e => updateStatus(e.target.value));
+      fillSelect("quickStatus", STATUS_KEYS, state.bookingStatus);
+      fillSelect("pGender", GENDER_OPTS, GENDER_OPTS[0]);
+      fillSelect("pIdType", ID_TYPE_LABELS, ID_TYPE_LABELS[0]);
+      fillSelect("dpSlot", TIME_SLOTS, TIME_SLOTS[0]);
 
-      // Pilgrim Sheet actions
-      document.getElementById("addPilgrimBtn").addEventListener("click", () => {
-        const rows = groupStore[activeGroup];
-        if (rows.length >= 6) { showBanner("Maximum 6 pilgrim rows shown (verify current TTD limit).", "warning"); return; }
-        rows.push(emptyPilgrim());
-        renderPilgrimRows();
+      document.getElementById("quickStatus").addEventListener("change", e => setStatus(e.target.value));
+      document.getElementById("saveConfRefBtn").addEventListener("click", () => {
+        const val = document.getElementById("confRefInput").value.trim();
+        const [ok, msg] = checkNoSensitive(val);
+        if (!ok) { toast(msg, "err"); return; }
+        state.confirmationRef = val.slice(0, 64);
+        saveState();
+        toast("Non-sensitive confirmation reference saved.", "ok");
       });
 
-      document.getElementById("validateAllBtn").addEventListener("click", () => {
-        const rows = groupStore[activeGroup];
+      // Pilgrim Manager actions
+      document.getElementById("pSaveBtn").addEventListener("click", () => {
+        const name = document.getElementById("pName").value.trim();
+        const age = document.getElementById("pAge").value.trim();
+        const group = document.getElementById("pGroup").value.trim() || "Family";
+        if (!name) { toast("Enter the pilgrim's full name.", "err"); return; }
+        for (const [lbl, v] of [["name", name], ["group", group]]) {
+          const [ok, msg] = checkNoSensitive(v);
+          if (!ok) { toast(`Blocked in ${lbl}: ${msg}`, "err"); return; }
+        }
+        if (age && (!/^\d+$/.test(age) || Number(age) < 1 || Number(age) > 120)) { toast("Age must be 1–120.", "err"); return; }
+        const rec = {
+          id: editingPilgrimId || `p_${Date.now().toString(36)}`,
+          name, age,
+          gender: document.getElementById("pGender").value,
+          group,
+          idTypeLabel: document.getElementById("pIdType").value,
+          idReadyOffline: document.getElementById("pIdReady").checked,
+          selected: true
+        };
+        if (editingPilgrimId) {
+          const idx = state.pilgrims.findIndex(x => x.id === editingPilgrimId);
+          if (idx >= 0) { rec.selected = state.pilgrims[idx].selected !== false; state.pilgrims[idx] = rec; }
+        } else state.pilgrims.push(rec);
+        saveState(); resetPilgrimForm(); renderPilgrims(); toast("Pilgrim saved locally (no ID numbers).", "ok");
+      });
+      document.getElementById("pCancelBtn").addEventListener("click", resetPilgrimForm);
+
+      document.getElementById("validatePilgrimsBtn").addEventListener("click", () => {
+        const sel = state.pilgrims.filter(p => p.selected !== false);
         const errors = [], warnings = [];
-        rows.forEach((p, idx) => {
+        if (!sel.length) warnings.push("No pilgrims selected yet.");
+        if (sel.length > 6) warnings.push(`${sel.length} selected — verify current TTD per-booking limit.`);
+        sel.forEach((p, idx) => {
           const n = idx + 1;
-          const name = (p.name || "").trim();
-          const age = (p.age || "").trim();
-          if (!name) errors.push(`P${n}: Missing full name.`);
-          else {
-            const [ok, msg] = validateNoSensitive(name);
-            if (!ok) errors.push(`P${n}: ${msg}`);
-            else if (/\d/.test(name)) warnings.push(`P${n}: Name contains digits — confirm it matches your offline photo ID.`);
-          }
-          if (!age) errors.push(`P${n}: Missing age.`);
-          else if (!/^\d+$/.test(age) || Number(age) < 1 || Number(age) > 120) errors.push(`P${n}: Age must be a whole number (1–120).`);
-          else if (Number(age) < 18) warnings.push(`P${n}: Age ${age} (under 18) — verify adult account-holder rules on TTD portal.`);
+          const m = missingFor(p);
+          if (m.includes("Name")) errors.push(`Pilgrim #${n}: Missing name.`);
+          if (m.includes("Age") || m.includes("Valid Age")) errors.push(`Pilgrim #${n}: Missing/invalid age.`);
+          if (p.age && Number(p.age) < 18) warnings.push(`Pilgrim #${n} (age ${p.age}): Under 18 — verify adult account-holder rules.`);
+          if (!p.idReadyOffline) warnings.push(`Pilgrim #${n}: Confirm offline ${p.idTypeLabel || "Photo ID"} ready.`);
         });
-        const box = document.getElementById("auditBox");
+        const box = document.getElementById("pilgrimAuditBox");
         if (!errors.length && !warnings.length) {
           box.className = "audit-box show ok";
-          box.textContent = `✓ All ${rows.length} pilgrim row(s) look complete and non-sensitive.`;
-          showBanner("All pilgrim details validated.", "success");
+          box.textContent = `✓ All ${sel.length} selected pilgrim(s) are complete and ready.`;
         } else {
-          const lines = [];
-          if (errors.length) { lines.push("Errors to fix:"); errors.forEach(e => lines.push("  ✗ " + e)); }
-          if (warnings.length) { lines.push("Reminders:"); warnings.forEach(w => lines.push("  ! " + w)); }
           box.className = `audit-box show ${errors.length ? "err" : "warn"}`;
-          box.textContent = lines.join("\n");
-          showBanner(errors.length ? `Found ${errors.length} issue(s) to fix.` : `No hard errors — ${warnings.length} reminder(s).`, errors.length ? "error" : "warning");
+          box.textContent = [...errors.map(e => `✗ ${e}`), ...warnings.map(w => `! ${w}`)].join("\n");
         }
       });
 
-      document.getElementById("syncPrepCountBtn").addEventListener("click", () => {
-        const desired = Math.max(1, Math.min(6, state.prep.pilgrimCount || 2));
-        const rows = groupStore[activeGroup];
-        while (rows.length < desired) rows.push(emptyPilgrim());
-        if (rows.length > desired) rows.length = desired;
-        renderPilgrimRows();
-        showBanner(`Synced ${activeGroup} to ${desired} pilgrim row(s).`, "info");
+      document.getElementById("printSheetBtn").addEventListener("click", () => {
+        const sel = state.pilgrims.filter(p => p.selected !== false);
+        const acc = state.datePriorities.filter(d => d.acceptable !== false);
+        const rel = state.releaseDate ? `${state.releaseDate} ${normTime(state.releaseTime)} IST (${state.releaseVerified ? "Verified" : "Unverified"})` : "Not Set";
+        document.getElementById("printSheet").innerHTML = `
+          <h1>TTDBOT 2.0 — March 2027 ₹300 Special Entry Darshan Prep Sheet</h1>
+          <p><strong>Official Portal:</strong> https://ttdevasthanams.ap.gov.in/ | <strong>Release:</strong> ${esc(rel)} | <strong>Status:</strong> ${esc(state.bookingStatus)}</p>
+          <h2>Ordered Acceptable Dates</h2>
+          <table><tr><th>#</th><th>Date</th><th>Slot</th><th>Type</th><th>Note</th></tr>
+            ${acc.map((d, i) => `<tr><td>${i + 1}</td><td>${esc(d.date)}</td><td>${esc(d.slot)}</td><td>${esc(d.kind)}</td><td>${esc(d.note)}</td></tr>`).join("") || "<tr><td colspan='5'>None set</td></tr>"}
+          </table>
+          <h2>Selected Pilgrims (Non-Sensitive — Keep IDs Offline)</h2>
+          <table><tr><th>#</th><th>Name</th><th>Age</th><th>Gender</th><th>Group</th><th>ID Type</th><th>Ready?</th></tr>
+            ${sel.map((p, i) => `<tr><td>${i + 1}</td><td>${esc(p.name)}</td><td>${esc(p.age)}</td><td>${esc(p.gender)}</td><td>${esc(p.group)}</td><td>${esc(p.idTypeLabel)}</td><td>${p.idReadyOffline ? "Yes" : "No"}</td></tr>`).join("") || "<tr><td colspan='7'>None selected</td></tr>"}
+          </table>
+          <p style="margin-top:12px;font-size:11px;">Never write passwords, OTPs, or payment details on shared printouts. Complete booking manually on ttdevasthanams.ap.gov.in.</p>
+        `;
+        window.print();
       });
 
-      document.getElementById("toggleShowIdsBtn").addEventListener("click", () => {
-        showIds = !showIds;
-        document.querySelectorAll("[data-pid]").forEach(el => { el.type = showIds ? "text" : "password"; });
+      // Date Priority actions
+      document.getElementById("dpAddBtn").addEventListener("click", () => {
+        const d = document.getElementById("dpDate").value.trim();
+        const note = document.getElementById("dpNote").value.trim();
+        if (!d) { toast("Choose a date first.", "err"); return; }
+        const [ok, msg] = checkNoSensitive(note);
+        if (!ok) { toast(msg, "err"); return; }
+        state.datePriorities.push({
+          id: `dp_${Date.now().toString(36)}`,
+          date: d, slot: document.getElementById("dpSlot").value,
+          kind: document.getElementById("dpKind").value, acceptable: true, note
+        });
+        document.getElementById("dpDate").value = "";
+        document.getElementById("dpNote").value = "";
+        saveState(); renderDates();
+        toast(d >= "2027-03-01" && d <= "2027-03-31" ? "Date added to priority list." : "Date added (note: outside March 2027).", d >= "2027-03-01" && d <= "2027-03-31" ? "ok" : "warn");
       });
 
-      document.getElementById("clearSessionBtn").addEventListener("click", () => {
-        if (confirm("Erase all temporary pilgrim names and ages across all profiles from memory?")) {
-          initRamGroups();
-          document.getElementById("auditBox").className = "audit-box";
-          renderPilgrimRows();
-          showBanner("Session-only Pilgrim Sheet wiped from memory.", "info");
-        }
+      document.getElementById("saveTripBtn").addEventListener("click", () => {
+        const city = document.getElementById("tripCity").value.trim();
+        const notes = document.getElementById("tripNotes").value.trim();
+        for (const v of [city, notes]) { const [ok, msg] = checkNoSensitive(v); if (!ok) { toast(msg, "err"); return; } }
+        state.trip = { accom: document.getElementById("tripAccom").value, travel: document.getElementById("tripTravel").value, city, notes };
+        saveState(); toast("Trip preferences saved.", "ok");
       });
 
-      // Preparation & Dates
-      document.getElementById("savePrepBtn").addEventListener("click", () => {
-        const city = document.getElementById("prefCity").value.trim();
-        const access = document.getElementById("prefAccess").value.trim();
-        const notes = document.getElementById("prefNotes").value.trim();
-        for (const val of [city, access, notes]) {
-          const [ok, msg] = validateNoSensitive(val);
-          if (!ok) { showBanner(msg, "error"); return; }
-        }
-        const start = document.getElementById("prefStart").value;
-        const end = document.getElementById("prefEnd").value;
-        const backup = document.getElementById("prefBackup").value;
-        if (start && end && start > end) { showBanner("Preferred Start Date cannot be after Preferred End Date.", "error"); return; }
-        state.prep = {
-          pilgrimCount: state.prep.pilgrimCount, start, end, backup,
-          slot: document.getElementById("prefSlot").value,
-          accom: document.getElementById("prefAccom").value,
-          travel: document.getElementById("prefTravel").value,
-          city, access, notes, updatedAt: formatIST(Date.now())
-        };
-        saveState();
-        renderPrep();
-        renderDashboard();
-        const outside = [start, end, backup].some(d => d && (d < "2027-03-01" || d > "2027-03-31"));
-        showBanner(outside ? "Saved! Note: one or more selected dates fall outside March 2027." : "Preparation preferences saved locally (non-sensitive only).", outside ? "warning" : "success");
-      });
-
-      document.getElementById("copyPrepBtn").addEventListener("click", async () => {
-        const p = state.prep;
-        const text = [
-          "TTD ₹300 Special Entry Darshan — Preparation Summary (March 2027)",
-          `Pilgrims: ${p.pilgrimCount} (Estimated base ticket fee: ₹${(p.pilgrimCount * 300).toLocaleString("en-IN")})`,
-          `Preferred Dates: ${p.start || "—"} to ${p.end || "—"}`,
-          `Backup Date: ${p.backup || "Not set"}`,
-          `Preferred Slot: ${p.slot}`,
-          `Accommodation: ${p.accom}`,
-          `Travel Mode: ${p.travel}`,
-          `Origin City: ${p.city || "Not set"}`,
-          `Accessibility Note: ${p.access || "None"}`,
-          `Notes: ${p.notes || "None"}`,
-          "(Non-sensitive summary only. Official portal: https://ttdevasthanams.ap.gov.in/)"
-        ].join("\n");
-        try {
-          await navigator.clipboard.writeText(text);
-          showBanner("Non-sensitive preparation summary copied to clipboard.", "info");
-        } catch {
-          showBanner("Clipboard blocked by browser permissions.", "warning");
-        }
-      });
-
-      document.getElementById("saveRankedBtn").addEventListener("click", () => {
-        const host = document.getElementById("rankedDatesList");
-        state.rankedDates = [0, 1, 2, 3].map(i => ({
-          date: host.querySelector(`[data-rdate="${i}"]`).value,
-          slot: host.querySelector(`[data-rslot="${i}"]`).value
-        }));
-        saveState();
-        renderDashboard();
-        showBanner("Ranked March 2027 preferred dates saved.", "success");
-      });
-
-      // Checklist
+      // Checklist actions
       document.getElementById("markAllChkBtn").addEventListener("click", () => {
-        DEFAULT_CHECKLIST.forEach(i => { state.checklist[i.id] = true; });
-        saveState();
-        renderChecklist();
-        renderDashboard();
-        showBanner("All checklist items marked ready.", "success");
+        CHECKLIST.forEach(i => { state.checklist[i.id] = true; });
+        saveState(); renderChecklist(); toast("All checklist items marked ready.", "ok");
       });
       document.getElementById("resetChkBtn").addEventListener("click", () => {
-        if (confirm("Uncheck all items in the booking readiness checklist?")) {
-          state.checklist = {};
-          saveState();
-          renderChecklist();
-          renderDashboard();
-          showBanner("Checklist reset.", "info");
-        }
+        if (!confirm("Uncheck all checklist items?")) return;
+        state.checklist = {}; saveState(); renderChecklist(); toast("Checklist reset.", "info");
       });
 
-      // Schedule & Reminders
+      // Schedule & Notification actions
       document.getElementById("saveSchedBtn").addEventListener("click", () => {
-        const source = document.getElementById("relSource").value.trim();
-        const [ok, msg] = validateNoSensitive(source);
-        if (!ok) { showBanner(msg, "error"); return; }
-        const newDate = document.getElementById("relDate").value.trim();
-        const newTime = normalizeTimeHHMM(document.getElementById("relTime").value || "10:00");
-        const verified = document.getElementById("relVerified").checked;
-        if (!newTime) { showBanner("Release Time must use HH:MM 24-hour format.", "error"); return; }
-        if (verified && !newDate) {
-          document.getElementById("relVerified").checked = false;
-          showBanner("Set a valid Release Date before marking it verified.", "error");
-          return;
-        }
-        if (newDate && parseTargetIST(newDate, newTime) === null) {
-          showBanner("Invalid release date/time combination.", "error");
-          return;
-        }
-        if (newDate !== state.releaseDate || newTime !== normalizeTimeHHMM(state.releaseTime)) {
-          state.firedKey = "";
-          state.fired = [];
-        }
-        state.releaseDate = newDate;
-        state.releaseTime = newTime;
-        state.releaseSourceNote = source;
-        state.releaseVerified = Boolean(newDate && verified);
-        saveState();
-        renderDashboard();
-        refreshNextAlertBadges();
-        showBanner("Target release schedule updated (IST).", "success");
+        const d = document.getElementById("relDate").value.trim();
+        const t = normTime(document.getElementById("relTime").value || "10:00");
+        const src = document.getElementById("relSource").value.trim();
+        const ver = document.getElementById("relVerified").checked;
+        if (!t) { toast("Use HH:MM 24-hour time format.", "err"); return; }
+        if (ver && !d) { document.getElementById("relVerified").checked = false; toast("Set a release date before marking Verified.", "err"); return; }
+        const [ok, msg] = checkNoSensitive(src);
+        if (!ok) { toast(msg, "err"); return; }
+        if (d && parseIST(d, t) === null) { toast("Invalid date/time.", "err"); return; }
+        if (d !== state.releaseDate || t !== normTime(state.releaseTime)) { state.firedKey = ""; state.fired = []; }
+        state.releaseDate = d; state.releaseTime = t; state.releaseSourceNote = src || DEFAULT_SOURCE_NOTE;
+        state.releaseVerified = Boolean(d && ver);
+        saveState(); renderDashboard(); renderNextAlert();
+        toast(state.releaseVerified ? "Verified IST schedule saved — reminders enabled." : "Unverified schedule saved — release reminders held until verified.", state.releaseVerified ? "ok" : "warn");
       });
 
       document.getElementById("clearSchedBtn").addEventListener("click", () => {
-        state.releaseDate = "";
-        state.releaseVerified = false;
-        state.releaseSourceNote = "No release date set — verify officially on ttdevasthanams.ap.gov.in.";
-        state.firedKey = "";
-        state.fired = [];
-        saveState();
-        renderReminders();
-        renderDashboard();
-        showBanner("Release date cleared. Countdown paused.", "info");
-      });
-
-      document.getElementById("restoreSchedBtn").addEventListener("click", () => {
-        state.releaseDate = DEFAULT_REF_DATE;
-        state.releaseTime = DEFAULT_REF_TIME;
-        state.releaseVerified = false;
-        state.releaseSourceNote = DEFAULT_SOURCE_NOTE;
-        state.firedKey = "";
-        state.fired = [];
-        saveState();
-        renderReminders();
-        renderDashboard();
-        showBanner("Unverified reference schedule restored (24 Dec 2026, 10:00 AM IST).", "info");
+        state.releaseDate = ""; state.releaseVerified = false; state.releaseSourceNote = DEFAULT_SOURCE_NOTE;
+        state.firedKey = ""; state.fired = []; saveState(); renderReminders(); renderDashboard();
+        toast("Schedule cleared. Countdown paused.", "info");
       });
 
       document.getElementById("saveNotifBtn").addEventListener("click", () => {
-        const qs = normalizeTimeHHMM(document.getElementById("quietStart").value || "23:00");
-        const qe = normalizeTimeHHMM(document.getElementById("quietEnd").value || "06:30");
-        if (!qs || !qe) { showBanner("Quiet hours must use HH:MM 24-hour format.", "error"); return; }
+        const qs = normTime(document.getElementById("quietStart").value || "23:00");
+        const qe = normTime(document.getElementById("quietEnd").value || "06:30");
+        if (!qs || !qe) { toast("Quiet hours must use HH:MM.", "err"); return; }
         state.notifEnabled = document.getElementById("notifEnabled").checked;
         state.statusNotifEnabled = document.getElementById("statusNotifEnabled").checked;
         state.soundEnabled = document.getElementById("soundEnabled").checked;
         state.quietEnabled = document.getElementById("quietEnabled").checked;
-        state.quietStart = qs;
-        state.quietEnd = qe;
-        document.querySelectorAll("[data-offset]").forEach(cb => { state.offsets[cb.dataset.offset] = cb.checked; });
-        saveState();
-        refreshNextAlertBadges();
-        showBanner("Notification settings saved.", "success");
+        state.quietStart = qs; state.quietEnd = qe;
+        document.querySelectorAll("[data-off]").forEach(cb => { state.offsets[cb.dataset.off] = cb.checked; });
+        saveState(); renderNextAlert(); toast("Notification settings saved.", "ok");
       });
 
       document.getElementById("testNotifBtn").addEventListener("click", async () => {
         if ("Notification" in window && Notification.permission === "default") {
           try { await Notification.requestPermission(); } catch {}
         }
-        sendNotification("TTD Darshan Assistant — Test Alert", "Reminders are working! Verify official March 2027 quota times at ttdevasthanams.ap.gov.in.", true);
+        notify("TTDBOT 2.0 Test Alert", "Notifications are working. Remember to verify official release schedules before booking.", true);
       });
-
-      document.getElementById("testChimeBtn").addEventListener("click", () => {
-        playChime();
-        showBanner("Played release chime test.", "info");
-      });
-
+      document.getElementById("testChimeBtn").addEventListener("click", () => { playChime(); toast("Played chime test.", "info"); });
       document.getElementById("clearLogBtn").addEventListener("click", () => {
-        if (confirm("Delete all recorded notification history entries?")) {
-          state.logs = [];
-          saveState();
-          renderLogs();
-          showBanner("Notification history cleared.", "info");
-        }
+        if (!confirm("Clear notification history?")) return;
+        state.logs = []; saveState(); renderLogs(); toast("Log cleared.", "info");
       });
 
-      // Desktop & Calendar Integration (non-sensitive JSON compatible with Python app)
+      // .ics Calendar & JSON Desktop Sync
       document.getElementById("exportIcsBtn").addEventListener("click", () => {
-        const targetMs = parseTargetIST(state.releaseDate, state.releaseTime);
-        if (targetMs === null) { showBanner("Set a Release Date before exporting a calendar reminder.", "warning"); return; }
-        const alarms = REMINDER_OFFSETS.filter(o => state.offsets[o.key]).map(o => o.mins);
-        const ics = buildIcsString(targetMs, alarms.length ? alarms : [1440, 60, 15, 0], state.releaseVerified);
-        triggerDownload("ttd-march-2027-release.ics", ics, "text/calendar;charset=utf-8");
-        showBanner("Calendar reminder (.ics) downloaded — open it to add alerts to Windows/Outlook/Google Calendar.", "success");
+        const tMs = parseIST(state.releaseDate, state.releaseTime);
+        if (tMs === null) { toast("Set a release date before exporting .ics.", "warn"); return; }
+        const fmt = ms => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+        const alarms = REMINDER_OFFSETS.filter(o => state.offsets[o.key]).map(o => o.mins).sort((a, b) => b - a);
+        const lines = [
+          "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//TTDBOT 2.0//March 2027//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+          "BEGIN:VEVENT", `UID:ttd-sed-mar2027-${fmt(tMs)}@ttdbot2`, `DTSTAMP:${fmt(Date.now())}`,
+          `DTSTART:${fmt(tMs)}`, `DTEND:${fmt(tMs + 1800000)}`,
+          "SUMMARY:TTD ₹300 Special Entry Darshan — March 2027 Release",
+          `DESCRIPTION:Official Portal: https://ttdevasthanams.ap.gov.in/\\nStatus: ${state.releaseVerified ? "User-Verified Official" : "Unverified Reference"}`,
+          "URL:https://ttdevasthanams.ap.gov.in/",
+          ...(alarms.length ? alarms : [1440, 60, 30, 15, 5, 0]).flatMap(m => ["BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:TTD reminder (${m}m before)`, `TRIGGER:${m === 0 ? "PT0M" : `-PT${m}M`}`, "END:VALARM"]),
+          "END:VEVENT", "END:VCALENDAR", ""
+        ];
+        downloadFile("ttd-march-2027-release.ics", lines.join("\r\n"), "text/calendar;charset=utf-8");
+        toast("Calendar reminder (.ics) downloaded.", "ok");
       });
 
       document.getElementById("exportJsonBtn").addEventListener("click", () => {
         const payload = {
-          schema: "ttd_assistant_safe_sync_v1",
+          schema: "ttdbot_2_safe_sync_v1",
           settings: {
             release_date: state.releaseDate || "",
-            release_time: normalizeTimeHHMM(state.releaseTime) || "10:00",
+            release_time: normTime(state.releaseTime) || "10:00",
             release_verified: state.releaseDate && state.releaseVerified ? "1" : "0",
             release_source_note: state.releaseSourceNote || "",
             booking_status: state.bookingStatus,
+            confirmation_ref: state.confirmationRef || "",
             notifications_enabled: state.notifEnabled ? "1" : "0",
             in_app_alerts_enabled: "1",
             sound_alerts_enabled: state.soundEnabled ? "1" : "0",
             notify_release_24h: state.offsets["24h"] ? "1" : "0",
-            notify_release_6h: state.offsets["6h"] ? "1" : "0",
             notify_release_1h: state.offsets["1h"] ? "1" : "0",
+            notify_release_30m: state.offsets["30m"] ? "1" : "0",
             notify_release_15m: state.offsets["15m"] ? "1" : "0",
             notify_release_5m: state.offsets["5m"] ? "1" : "0",
             notify_release_0m: state.offsets["0m"] ? "1" : "0",
             notify_status_updates: state.statusNotifEnabled ? "1" : "0",
             quiet_hours_enabled: state.quietEnabled ? "1" : "0",
-            quiet_hours_start: normalizeTimeHHMM(state.quietStart) || "23:00",
-            quiet_hours_end: normalizeTimeHHMM(state.quietEnd) || "06:30",
+            quiet_hours_start: normTime(state.quietStart) || "23:00",
+            quiet_hours_end: normTime(state.quietEnd) || "06:30",
             appearance_mode: state.theme === "dark" ? "Dark" : "Light"
           },
-          ranked_dates: state.rankedDates,
+          date_priorities: state.datePriorities,
+          pilgrims: state.pilgrims.map(p => ({
+            id: p.id, name: p.name, age: p.age, gender: p.gender, group: p.group,
+            id_type_label: p.idTypeLabel || "Aadhaar", id_ready_offline: Boolean(p.idReadyOffline), selected: p.selected !== false
+          })),
           preparation: {
-            pilgrim_count: state.prep.pilgrimCount,
-            preferred_date_start: state.prep.start,
-            preferred_date_end: state.prep.end,
-            backup_date: state.prep.backup,
-            time_slot: state.prep.slot,
-            accommodation_pref: state.prep.accom,
-            travel_mode: state.prep.travel,
-            origin_city: state.prep.city,
-            accessibility_note: state.prep.access,
-            notes: state.prep.notes
+            pilgrim_count: Math.max(1, Math.min(6, state.pilgrims.filter(p => p.selected !== false).length || 2)),
+            accommodation_pref: state.trip.accom, travel_mode: state.trip.travel,
+            origin_city: state.trip.city, notes: state.trip.notes
           },
-          checklist: Object.fromEntries(DEFAULT_CHECKLIST.map(i => [i.id, !!state.checklist[i.id]]))
+          checklist: Object.fromEntries(CHECKLIST.map(i => [i.id, !!state.checklist[i.id]]))
         };
-        triggerDownload("ttd-assistant-config.json", JSON.stringify(payload, null, 2), "application/json");
-        showBanner("Exported non-sensitive config JSON — import it in the Python desktop app under Reminders & Sync.", "success");
+        downloadFile("ttdbot2-config.json", JSON.stringify(payload, null, 2), "application/json");
+        toast("Exported non-sensitive TTDBOT 2.0 JSON config.", "ok");
       });
 
-      document.getElementById("importJsonBtn").addEventListener("click", () => {
-        document.getElementById("importJsonInput").click();
-      });
-
+      document.getElementById("importJsonBtn").addEventListener("click", () => document.getElementById("importJsonInput").click());
       document.getElementById("importJsonInput").addEventListener("change", async e => {
-        const file = e.target.files && e.target.files[0];
-        e.target.value = "";
+        const file = e.target.files && e.target.files[0]; e.target.value = "";
         if (!file) return;
         try {
           const data = JSON.parse(await file.text());
-          if (!data || typeof data !== "object") throw new Error("Invalid JSON");
           const s = data.settings || {};
           for (const [k, v] of Object.entries(s)) {
-            if (!validateNoSensitive(String(v))[0]) {
-              showBanner(`Blocked sensitive value in setting '${k}'.`, "error");
-              return;
+            if (!checkNoSensitive(String(v))[0]) { toast(`Blocked sensitive text in ${k}.`, "err"); return; }
+          }
+          if (typeof s.release_date === "string" && s.release_date && !/^\d{4}-\d{2}-\d{2}$/.test(s.release_date)) {
+            toast("Invalid release_date in JSON (expected YYYY-MM-DD).", "err"); return;
+          }
+          if (typeof s.release_time === "string" && s.release_time && !normTime(s.release_time)) {
+            toast("Invalid release_time in JSON (expected HH:MM).", "err"); return;
+          }
+          if (Array.isArray(data.date_priorities)) {
+            for (const d of data.date_priorities) {
+              if (!checkNoSensitive(String(d.note || ""))[0]) { toast("Blocked sensitive text in date_priorities.", "err"); return; }
+            }
+          }
+          if (Array.isArray(data.pilgrims)) {
+            for (const p of data.pilgrims) {
+              if (!checkNoSensitive(String(p.name || ""))[0] || !checkNoSensitive(String(p.group || ""))[0]) {
+                toast("Blocked sensitive text in pilgrims list.", "err"); return;
+              }
+            }
+          }
+          if (data.preparation && typeof data.preparation === "object") {
+            for (const v of [data.preparation.origin_city, data.preparation.notes]) {
+              if (!checkNoSensitive(String(v || ""))[0]) { toast("Blocked sensitive text in preparation.", "err"); return; }
             }
           }
           if (typeof s.release_date === "string") state.releaseDate = s.release_date;
-          if (typeof s.release_time === "string") state.releaseTime = normalizeTimeHHMM(s.release_time) || "10:00";
+          if (typeof s.release_time === "string") state.releaseTime = normTime(s.release_time) || "10:00";
           state.releaseVerified = Boolean(state.releaseDate && s.release_verified === "1");
           if (typeof s.release_source_note === "string") state.releaseSourceNote = s.release_source_note;
-          if (BOOKING_STATUS_OPTIONS.includes(s.booking_status)) state.bookingStatus = s.booking_status;
+          if (STATUS_KEYS.includes(s.booking_status)) state.bookingStatus = s.booking_status;
+          if (typeof s.confirmation_ref === "string") state.confirmationRef = s.confirmation_ref;
           if (s.notifications_enabled !== undefined) state.notifEnabled = s.notifications_enabled === "1";
           if (s.sound_alerts_enabled !== undefined) state.soundEnabled = s.sound_alerts_enabled === "1";
           if (s.notify_status_updates !== undefined) state.statusNotifEnabled = s.notify_status_updates === "1";
           if (s.quiet_hours_enabled !== undefined) state.quietEnabled = s.quiet_hours_enabled === "1";
-          if (s.quiet_hours_start) state.quietStart = normalizeTimeHHMM(s.quiet_hours_start) || "23:00";
-          if (s.quiet_hours_end) state.quietEnd = normalizeTimeHHMM(s.quiet_hours_end) || "06:30";
-          REMINDER_OFFSETS.forEach(o => {
-            const k = `notify_release_${o.key}`;
-            if (s[k] !== undefined) state.offsets[o.key] = s[k] === "1";
-          });
+          if (s.quiet_hours_start) state.quietStart = normTime(s.quiet_hours_start) || "23:00";
+          if (s.quiet_hours_end) state.quietEnd = normTime(s.quiet_hours_end) || "06:30";
+          REMINDER_OFFSETS.forEach(o => { if (s[`notify_release_${o.key}`] !== undefined) state.offsets[o.key] = s[`notify_release_${o.key}`] === "1"; });
           if (s.appearance_mode === "Dark" || s.appearance_mode === "Light") applyTheme(s.appearance_mode.toLowerCase());
-          if (Array.isArray(data.ranked_dates) && data.ranked_dates.length === 4) {
-            state.rankedDates = data.ranked_dates.map(d => ({ date: String(d.date || ""), slot: String(d.slot || TIME_SLOT_OPTIONS[0]) }));
-          }
+          if (Array.isArray(data.date_priorities)) state.datePriorities = data.date_priorities.map(d => ({
+            id: String(d.id || `dp_${Date.now()}`), date: String(d.date || ""), slot: String(d.slot || TIME_SLOTS[0]),
+            kind: d.kind === "Preferred" ? "Preferred" : "Backup", acceptable: d.acceptable !== false, note: String(d.note || "")
+          }));
+          if (Array.isArray(data.pilgrims)) state.pilgrims = data.pilgrims.map(p => ({
+            id: String(p.id || `p_${Date.now()}`), name: String(p.name || ""), age: String(p.age || ""),
+            gender: String(p.gender || "Male"), group: String(p.group || "Family"),
+            idTypeLabel: String(p.id_type_label || "Aadhaar"), idReadyOffline: Boolean(p.id_ready_offline), selected: p.selected !== false
+          }));
           if (data.preparation && typeof data.preparation === "object") {
-            const p = data.preparation;
-            for (const f of ["origin_city", "accessibility_note", "notes"]) {
-              if (!validateNoSensitive(String(p[f] || ""))[0]) {
-                showBanner(`Blocked sensitive value in preparation.${f}.`, "error");
-                return;
-              }
-            }
-            state.prep = {
-              pilgrimCount: Math.max(1, Math.min(6, Number(p.pilgrim_count) || 2)),
-              start: String(p.preferred_date_start || ""),
-              end: String(p.preferred_date_end || ""),
-              backup: String(p.backup_date || ""),
-              slot: TIME_SLOT_OPTIONS.includes(p.time_slot) ? p.time_slot : TIME_SLOT_OPTIONS[0],
-              accom: ACCOMMODATION_OPTIONS.includes(p.accommodation_pref) ? p.accommodation_pref : ACCOMMODATION_OPTIONS[0],
-              travel: TRAVEL_MODE_OPTIONS.includes(p.travel_mode) ? p.travel_mode : TRAVEL_MODE_OPTIONS[0],
-              city: String(p.origin_city || ""),
-              access: String(p.accessibility_note || ""),
-              notes: String(p.notes || ""),
-              updatedAt: formatIST(Date.now())
-            };
+            if (typeof data.preparation.accommodation_pref === "string" && ACCOM_OPTS.includes(data.preparation.accommodation_pref)) state.trip.accom = data.preparation.accommodation_pref;
+            if (typeof data.preparation.travel_mode === "string" && TRAVEL_OPTS.includes(data.preparation.travel_mode)) state.trip.travel = data.preparation.travel_mode;
+            if (typeof data.preparation.origin_city === "string") state.trip.city = data.preparation.origin_city;
+            if (typeof data.preparation.notes === "string") state.trip.notes = data.preparation.notes;
           }
-          if (data.checklist && typeof data.checklist === "object") {
-            DEFAULT_CHECKLIST.forEach(i => {
-              if (i.id in data.checklist) state.checklist[i.id] = Boolean(data.checklist[i.id]);
-            });
-          }
-          saveState();
-          renderPrep();
-          renderRankedDates();
-          renderChecklist();
-          renderReminders();
-          renderDashboard();
-          showBanner("Imported non-sensitive desktop config cleanly.", "success");
-        } catch (err) {
-          showBanner(`Could not import JSON file: ${err.message}`, "error");
-        }
+          if (data.checklist && typeof data.checklist === "object") CHECKLIST.forEach(i => { if (i.id in data.checklist) state.checklist[i.id] = Boolean(data.checklist[i.id]); });
+          saveState(); renderDashboard(); renderPilgrims(); renderDates(); renderChecklist(); renderReminders();
+          toast("Imported non-sensitive TTDBOT 2.0 config.", "ok");
+        } catch (err) { toast(`Import failed: ${err.message}`, "err"); }
       });
 
       // Init
       applyTheme(state.theme);
-      renderGroupTabs();
-      renderPilgrimRows();
-      renderPrep();
-      renderRankedDates();
+      renderDashboard();
+      renderPilgrims();
+      renderDates();
       renderChecklist();
       renderReminders();
-      renderDashboard();
       renderLogs();
       setInterval(updateCountdown, 1000);
       setInterval(checkReminders, 30000);

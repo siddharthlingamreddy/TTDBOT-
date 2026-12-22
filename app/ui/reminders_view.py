@@ -10,9 +10,7 @@ from typing import Callable
 import customtkinter as ctk
 
 from app.config import (
-    DEFAULT_RELEASE_DATE,
     DEFAULT_RELEASE_SOURCE_NOTE,
-    DEFAULT_RELEASE_TIME,
     REMINDER_OFFSETS,
 )
 from app.database import Database, validate_no_sensitive_data
@@ -28,6 +26,7 @@ from app.services import (
     generate_ics_calendar,
     import_safe_config_dict,
 )
+from app.startup import is_startup_enabled, set_startup_enabled
 from app.ui.theme import COLORS, font
 
 
@@ -109,7 +108,7 @@ class RemindersView(ctk.CTkScrollableFrame):
 
         self.date_entry = ctk.CTkEntry(
             card,
-            placeholder_text="2026-12-24",
+            placeholder_text="YYYY-MM-DD",
             font=font(12, "normal"),
             fg_color=COLORS["bg_input"],
             text_color=COLORS["text_main"],
@@ -185,19 +184,6 @@ class RemindersView(ctk.CTkScrollableFrame):
             height=36,
             width=110,
             command=self._clear_schedule,
-        ).pack(side="left", padx=(0, 10))
-
-        ctk.CTkButton(
-            btn_row,
-            text="Restore Reference Date",
-            font=font(12, "normal"),
-            fg_color=COLORS["neutral_bg"],
-            hover_color=COLORS["border"],
-            text_color=COLORS["text_main"],
-            corner_radius=9,
-            height=36,
-            width=170,
-            command=self._restore_reference_date,
         ).pack(side="left")
 
     def _build_notification_card(self) -> None:
@@ -270,20 +256,41 @@ class RemindersView(ctk.CTkScrollableFrame):
             font=font(12, "normal"),
             text_color=COLORS["text_main"],
             progress_color=COLORS["gold"],
-        ).grid(row=4, column=0, columnspan=2, sticky="w", padx=20, pady=(0, 14))
+        ).grid(row=4, column=0, columnspan=2, sticky="w", padx=20, pady=(0, 8))
+
+        self.tray_var = ctk.BooleanVar(value=False)
+        ctk.CTkSwitch(
+            card,
+            text="Minimize to Windows system tray on close (keeps reminders active)",
+            variable=self.tray_var,
+            font=font(12, "normal"),
+            text_color=COLORS["text_main"],
+            progress_color=COLORS["primary"],
+        ).grid(row=5, column=0, columnspan=2, sticky="w", padx=20, pady=(0, 8))
+
+        self.startup_var = ctk.BooleanVar(value=is_startup_enabled())
+        ctk.CTkSwitch(
+            card,
+            text="Launch TTDBOT on Windows startup (explicit opt-in; off by default)",
+            variable=self.startup_var,
+            font=font(12, "normal"),
+            text_color=COLORS["text_main"],
+            progress_color=COLORS["gold"],
+            command=self._toggle_startup,
+        ).grid(row=6, column=0, columnspan=2, sticky="w", padx=20, pady=(0, 14))
 
         ctk.CTkLabel(
             card,
-            text="Scheduled Quota Release Reminders",
+            text="Scheduled Quota Release Reminders (only fire when schedule is Officially Verified)",
             font=font(12, "bold"),
             text_color=COLORS["text_main"],
-        ).grid(row=5, column=0, columnspan=2, sticky="w", padx=20, pady=(0, 8))
+        ).grid(row=7, column=0, columnspan=2, sticky="w", padx=20, pady=(0, 8))
 
         self._offset_vars: dict[str, ctk.BooleanVar] = {}
         for idx, (key, label, _) in enumerate(REMINDER_OFFSETS):
             var = ctk.BooleanVar(value=True)
             self._offset_vars[key] = var
-            r = 6 + (idx // 2)
+            r = 8 + (idx // 2)
             c = idx % 2
             ctk.CTkCheckBox(
                 card,
@@ -296,7 +303,7 @@ class RemindersView(ctk.CTkScrollableFrame):
             ).grid(row=r, column=c, sticky="w", padx=20, pady=4)
 
         qh_row = ctk.CTkFrame(card, fg_color=COLORS["bg_card_alt"], corner_radius=10)
-        qh_row.grid(row=9, column=0, columnspan=2, sticky="ew", padx=20, pady=(14, 14))
+        qh_row.grid(row=11, column=0, columnspan=2, sticky="ew", padx=20, pady=(14, 14))
 
         self.quiet_var = ctk.BooleanVar(value=False)
         ctk.CTkSwitch(
@@ -317,7 +324,7 @@ class RemindersView(ctk.CTkScrollableFrame):
         self.quiet_end_entry.pack(side="left")
 
         btn_row = ctk.CTkFrame(card, fg_color="transparent")
-        btn_row.grid(row=10, column=0, columnspan=2, sticky="w", padx=20, pady=(0, 18))
+        btn_row.grid(row=12, column=0, columnspan=2, sticky="w", padx=20, pady=(0, 18))
 
         ctk.CTkButton(
             btn_row,
@@ -500,6 +507,8 @@ class RemindersView(ctk.CTkScrollableFrame):
         self.in_app_var.set(self.db.get_bool("in_app_alerts_enabled", True))
         self.status_notif_var.set(self.db.get_bool("notify_status_updates", True))
         self.sound_notif_var.set(self.db.get_bool("sound_alerts_enabled", True))
+        self.tray_var.set(self.db.get_bool("minimize_to_tray", False))
+        self.startup_var.set(is_startup_enabled())
 
         for key, var in self._offset_vars.items():
             var.set(self.db.get_bool(f"notify_release_{key}", True))
@@ -567,7 +576,7 @@ class RemindersView(ctk.CTkScrollableFrame):
         verified = bool(self.verified_var.get())
 
         if date_s and not validate_date_str(date_s):
-            self.on_feedback("Release Date must use YYYY-MM-DD format (e.g., 2026-12-24).", "error")
+            self.on_feedback("Release Date must use YYYY-MM-DD format.", "error")
             return
         if not validate_time_str(time_s):
             self.on_feedback("Release Time must use 24-hour HH:MM format (e.g., 10:00).", "error")
@@ -607,13 +616,13 @@ class RemindersView(ctk.CTkScrollableFrame):
     def _clear_schedule(self) -> None:
         self.date_entry.delete(0, "end")
         self.source_entry.delete(0, "end")
-        self.source_entry.insert(0, "No release date set — verify officially on ttdevasthanams.ap.gov.in.")
+        self.source_entry.insert(0, DEFAULT_RELEASE_SOURCE_NOTE)
         self.verified_var.set(False)
         self.db.set_settings(
             {
                 "release_date": "",
                 "release_verified": "0",
-                "release_source_note": "No release date set — verify officially on ttdevasthanams.ap.gov.in.",
+                "release_source_note": DEFAULT_RELEASE_SOURCE_NOTE,
                 "fired_reminders_key": "",
                 "fired_reminders_json": "[]",
             }
@@ -621,16 +630,6 @@ class RemindersView(ctk.CTkScrollableFrame):
         self._refresh_next_alert_pill()
         self.on_settings_saved()
         self.on_feedback("Release date cleared. Countdown paused.", "info")
-
-    def _restore_reference_date(self) -> None:
-        self.date_entry.delete(0, "end")
-        self.date_entry.insert(0, DEFAULT_RELEASE_DATE)
-        self.time_entry.delete(0, "end")
-        self.time_entry.insert(0, DEFAULT_RELEASE_TIME)
-        self.source_entry.delete(0, "end")
-        self.source_entry.insert(0, DEFAULT_RELEASE_SOURCE_NOTE)
-        self.verified_var.set(False)
-        self._save_schedule()
 
     def _save_notification_settings(self) -> None:
         q_start = self.quiet_start_entry.get().strip() or "23:00"
@@ -644,6 +643,7 @@ class RemindersView(ctk.CTkScrollableFrame):
             "in_app_alerts_enabled": "1" if self.in_app_var.get() else "0",
             "notify_status_updates": "1" if self.status_notif_var.get() else "0",
             "sound_alerts_enabled": "1" if self.sound_notif_var.get() else "0",
+            "minimize_to_tray": "1" if self.tray_var.get() else "0",
             "quiet_hours_enabled": "1" if self.quiet_var.get() else "0",
             "quiet_hours_start": q_start[:5],
             "quiet_hours_end": q_end[:5],
@@ -734,6 +734,16 @@ class RemindersView(ctk.CTkScrollableFrame):
             self.on_feedback("Test Windows notification sent!", "success")
         else:
             self.on_feedback(res.detail, "warning")
+
+    def _toggle_startup(self) -> None:
+        want = bool(self.startup_var.get())
+        ok, msg = set_startup_enabled(want)
+        if not ok:
+            self.startup_var.set(not want)
+            self.on_feedback(msg, "error")
+            return
+        self.db.set_setting("launch_on_startup", "1" if want else "0")
+        self.on_feedback(msg, "success")
 
     def _test_chime(self) -> None:
         play_chime_async()

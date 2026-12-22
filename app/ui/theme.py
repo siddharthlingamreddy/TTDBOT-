@@ -1,56 +1,56 @@
-"""Tirumala-inspired modern color palette and typography tokens."""
+"""TTDBOT 2.0 Design System — Dark-first obsidian + refined temple gold, crisp warm light theme."""
 
 from __future__ import annotations
 
 # (light_hex, dark_hex) pairs supported natively by CustomTkinter
 COLORS = {
     # Surfaces
-    "bg_app": ("#F6F3EE", "#141112"),
-    "bg_sidebar": ("#5B1419", "#240B0E"),
-    "bg_card": ("#FFFFFF", "#1F1B1C"),
-    "bg_card_alt": ("#FAF7F2", "#282224"),
-    "bg_hero": ("#6E1A20", "#380E12"),
-    "bg_hero_tile": ("#521116", "#23080A"),
-    "bg_input": ("#FFFFFF", "#2A2426"),
-    "border": ("#E5DDD0", "#3B3234"),
-    "border_strong": ("#D4C6B0", "#4E4144"),
+    "bg_app": ("#F5F3EF", "#0D0D10"),
+    "bg_sidebar": ("#1C1315", "#131318"),
+    "bg_card": ("#FFFFFF", "#18181E"),
+    "bg_card_alt": ("#F8F6F2", "#1F1F27"),
+    "bg_hero": ("#2B1418", "#1C1418"),
+    "bg_hero_tile": ("#1A0B0E", "#110D10"),
+    "bg_input": ("#FFFFFF", "#21212A"),
+    "border": ("#E5E0D8", "#2B2B36"),
+    "border_strong": ("#CFC7BA", "#3B3B4A"),
 
-    # Brand Accents (Temple Maroon + Sacred Gold)
-    "primary": ("#7A1E24", "#A4333B"),
-    "primary_hover": ("#61161B", "#BE3F48"),
-    "gold": ("#C8922B", "#E0AC48"),
-    "gold_hover": ("#B07D1E", "#EFC062"),
-    "gold_soft_bg": ("#FDF4E1", "#332712"),
-    "gold_soft_text": ("#8A5A00", "#F0C56A"),
+    # Brand Accents (Refined Crimson + Temple Gold)
+    "primary": ("#8A2430", "#B53846"),
+    "primary_hover": ("#6E1B25", "#CA4655"),
+    "gold": ("#C9973A", "#E3B24E"),
+    "gold_hover": ("#B2832D", "#F0C364"),
+    "gold_soft_bg": ("#FBF2DF", "#2E2411"),
+    "gold_soft_text": ("#7C5300", "#F3C96F"),
 
     # Text
-    "text_main": ("#211A1B", "#F3EDE8"),
-    "text_muted": ("#64595A", "#B5A9A5"),
-    "text_subtle": ("#857878", "#8F837F"),
+    "text_main": ("#1A1718", "#F2EFEA"),
+    "text_muted": ("#5B5456", "#AEA8A6"),
+    "text_subtle": ("#787072", "#858086"),
     "text_on_dark": ("#FFFFFF", "#FFFFFF"),
-    "text_on_maroon": ("#F7E9D6", "#F7E9D6"),
-    "text_on_gold": ("#241600", "#241600"),
+    "text_on_maroon": ("#EADFD3", "#DDD4CA"),
+    "text_on_gold": ("#1D1300", "#1D1300"),
 
     # Sidebar items
-    "nav_hover": ("#722026", "#3A1318"),
-    "nav_active": ("#8A282E", "#4F1A20"),
+    "nav_hover": ("#2D1F22", "#22222B"),
+    "nav_active": ("#402026", "#2E1C22"),
 
     # Semantic Status
-    "success_bg": ("#E7F6EE", "#132D20"),
-    "success_text": ("#15663E", "#6CE0A3"),
-    "success_bar": ("#1E824C", "#39B977"),
+    "success_bg": ("#E7F6EE", "#10281D"),
+    "success_text": ("#145F39", "#69E0A2"),
+    "success_bar": ("#1F8A52", "#35C078"),
 
-    "warning_bg": ("#FFF4E0", "#34240B"),
-    "warning_text": ("#9A5600", "#F6BC5C"),
+    "warning_bg": ("#FEF3DC", "#2F220B"),
+    "warning_text": ("#874F00", "#F6C162"),
 
-    "info_bg": ("#EAF2FA", "#142436"),
-    "info_text": ("#1E4F7D", "#7DB8F0"),
+    "info_bg": ("#EAF2FC", "#122336"),
+    "info_text": ("#1B4E80", "#82BCFA"),
 
-    "danger_bg": ("#FDECEC", "#3A1517"),
-    "danger_text": ("#A6211A", "#F58982"),
+    "danger_bg": ("#FDECEA", "#351518"),
+    "danger_text": ("#9E2019", "#F58B84"),
 
-    "neutral_bg": ("#F0EBE2", "#2C2628"),
-    "neutral_text": ("#574E4E", "#CEC4C0"),
+    "neutral_bg": ("#EFECE6", "#25252F"),
+    "neutral_text": ("#4E484A", "#CBC7CE"),
 }
 
 FONT_FAMILY = "Segoe UI"

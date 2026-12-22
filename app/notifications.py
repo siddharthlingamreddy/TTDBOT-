@@ -8,6 +8,9 @@ from typing import Callable
 
 from app.config import APP_ICON_PATH, APP_NAME
 from app.database import Database
+from app.logger import configure_logging, redact_sensitive
+
+_log = configure_logging()
 
 
 def play_chime_async() -> None:
@@ -90,6 +93,7 @@ class NotificationManager:
 
             plyer_notification.notify(**kwargs)
             self.db.add_notification_log(title, message, "windows_toast", "Sent")
+            _log.info("Notification dispatched via windows_toast: %s", redact_sensitive(title))
             return NotificationResult(
                 sent=True,
                 channel="windows_toast",
@@ -98,6 +102,7 @@ class NotificationManager:
         except Exception as exc:
             detail = f"Plyer toast unavailable ({type(exc).__name__}: {exc}). In-app log recorded."
             self.db.add_notification_log(title, message, "in_app_fallback", detail)
+            _log.warning("Notification fallback: %s", redact_sensitive(detail))
             return NotificationResult(
                 sent=False,
                 channel="in_app_fallback",

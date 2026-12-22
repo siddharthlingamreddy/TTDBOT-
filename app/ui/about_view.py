@@ -43,7 +43,7 @@ class AboutView(ctk.CTkScrollableFrame):
 
         ctk.CTkLabel(
             head,
-            text=f"TTD ₹300 Special Entry Darshan Booking Assistant • Version {__version__} (Windows 11)",
+            text=f"TTDBOT 2.0 — TTD ₹300 Special Entry Darshan Companion • Version {__version__} (Windows 11)",
             font=font(13, "normal"),
             text_color=COLORS["text_muted"],
         ).pack(anchor="w", pady=(2, 0))

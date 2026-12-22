@@ -185,7 +185,10 @@ class DueReminder:
 
 
 class ReminderEvaluator:
-    """Determines which scheduled reminders should trigger right now."""
+    """Determines which scheduled reminders should trigger right now.
+
+    Phase 9 rule: NEVER schedule/fire release reminders when the release date is unverified.
+    """
 
     def __init__(self, db: Database) -> None:
         self.db = db
@@ -195,6 +198,9 @@ class ReminderEvaluator:
         now_dt: datetime | None = None,
     ) -> list[DueReminder]:
         if not self.db.get_bool("notifications_enabled", True):
+            return []
+
+        if not self.db.get_bool("release_verified", False):
             return []
 
         current = (now_dt or now_ist()).astimezone(IST)
@@ -212,49 +218,41 @@ class ReminderEvaluator:
 
         target_key = target.isoformat(timespec="minutes")
         remaining_sec = (target - current).total_seconds()
-        # Only trigger reminders within a relevant window (don't fire stale alerts hours after release)
         if remaining_sec < -600:
             return []
 
         fired = self.db.get_fired_reminders(target_key)
-        verified = self.db.get_bool("release_verified", False)
-        status_note = "" if verified else " (Verify official schedule on TTD portal.)"
         due: list[DueReminder] = []
 
-        # Fire only the single most urgent un-fired offset that we have crossed so restarting
-        # close to release doesn't spam 4 notifications at once.
         crossed: list[tuple[str, str, int]] = []
         for key, label, mins_before in REMINDER_OFFSETS:
             if not self.db.get_bool(f"notify_release_{key}", True):
                 continue
             if key in fired:
                 continue
-            threshold_sec = mins_before * 60
-            if remaining_sec <= threshold_sec:
+            if remaining_sec <= mins_before * 60:
                 crossed.append((key, label, mins_before))
 
         if not crossed:
             return []
 
-        # Sort by smallest mins_before (most urgent first)
         crossed.sort(key=lambda item: item[2])
         urgent_key, urgent_label, urgent_mins = crossed[0]
 
-        # Mark older less-urgent ones as fired so they never retroactively pop up later
         for key, _, _ in crossed[1:]:
             self.db.mark_reminder_fired(target_key, key)
 
         if urgent_mins == 0:
             title = "TTD Quota Release Time!"
             message = (
-                f"Target time reached for March 2027 ₹300 Special Entry Darshan "
-                f"({target.strftime('%d %b, %I:%M %p IST')}). Open ttdevasthanams.ap.gov.in manually.{status_note}"
+                f"Official target time reached for March 2027 ₹300 Special Entry Darshan "
+                f"({target.strftime('%d %b, %I:%M %p IST')}). Open ttdevasthanams.ap.gov.in manually."
             )
         else:
             title = f"TTD Reminder: {urgent_label}"
             message = (
-                f"March 2027 ₹300 Darshan target release is at "
-                f"{target.strftime('%d %b %Y, %I:%M %p IST')}. Check your checklist & login readiness.{status_note}"
+                f"March 2027 ₹300 Darshan release is at "
+                f"{target.strftime('%d %b %Y, %I:%M %p IST')}. Check your checklist & login readiness."
             )
 
         due.append(
@@ -295,7 +293,14 @@ def get_next_scheduled_reminder(
         return NextReminderInfo(
             active=False,
             summary="No target date set",
-            detail="Set a release date & time (IST) to schedule alerts.",
+            detail="Confirm the official TTD release schedule first, then set it in Reminders.",
+        )
+
+    if not db.get_bool("release_verified", False):
+        return NextReminderInfo(
+            active=False,
+            summary="Unverified schedule (alerts held)",
+            detail="Confirm the date officially and check 'Verified' to enable release reminders.",
         )
 
     current = (now_dt or now_ist()).astimezone(IST)

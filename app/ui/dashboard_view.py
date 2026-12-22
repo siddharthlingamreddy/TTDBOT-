@@ -1,4 +1,4 @@
-"""Redesigned Dashboard view prioritizing countdown, portal, readiness, preferred dates, and status timeline."""
+"""Smart Booking Command Center — TTDBOT 2.0 main dashboard."""
 
 from __future__ import annotations
 
@@ -22,12 +22,16 @@ from app.scheduler import (
     now_ist,
     parse_release_datetime,
 )
-from app.services import get_authorized_availability_status, open_official_info, open_official_portal
+from app.services import (
+    get_authorized_availability_status,
+    open_official_info,
+    open_official_portal,
+)
 from app.ui.theme import COLORS, font
 
 
 class DashboardView(ctk.CTkScrollableFrame):
-    """Main dashboard prioritizing IST countdown, official portal, readiness, dates, and timeline."""
+    """Smart Booking Command Center prioritizing countdown, portal, readiness, dates & 8-step tracker."""
 
     def __init__(
         self,
@@ -35,20 +39,21 @@ class DashboardView(ctk.CTkScrollableFrame):
         db: Database,
         *,
         on_navigate: Callable[[str], None],
+        on_enter_booking_day: Callable[[], None],
         on_status_change: Callable[[str], None],
         on_feedback: Callable[[str, str], None],
     ) -> None:
         super().__init__(parent, fg_color="transparent", corner_radius=0)
         self.db = db
         self.on_navigate = on_navigate
+        self.on_enter_booking_day = on_enter_booking_day
         self.on_status_change = on_status_change
         self.on_feedback = on_feedback
 
-        self.grid_columnconfigure((0, 1), weight=1, uniform="dash2")
+        self.grid_columnconfigure((0, 1), weight=1, uniform="cmd2")
         self._build_hero()
-        self._build_readiness_and_dates_row()
-        self._build_status_timeline_card()
-        self._build_availability_card()
+        self._build_summary_row()
+        self._build_timeline_card()
         self._build_bottom_row()
         self.refresh_data()
 
@@ -67,42 +72,42 @@ class DashboardView(ctk.CTkScrollableFrame):
         left = ctk.CTkFrame(hero, fg_color="transparent")
         left.grid(row=0, column=0, sticky="nsew", padx=24, pady=22)
 
-        tag_row = ctk.CTkFrame(left, fg_color="transparent")
-        tag_row.pack(anchor="w", pady=(0, 8))
+        pills = ctk.CTkFrame(left, fg_color="transparent")
+        pills.pack(anchor="w", pady=(0, 8))
 
         ctk.CTkLabel(
-            tag_row,
-            text=f"  {TARGET_MONTH.upper()} TARGET  ",
-            font=font(11, "bold"),
+            pills,
+            text=f"  {TARGET_MONTH.upper()}  ",
+            font=font(10, "bold"),
             text_color=COLORS["text_on_gold"],
             fg_color=COLORS["gold"],
             corner_radius=10,
-            height=24,
+            height=22,
         ).pack(side="left", padx=(0, 8))
 
         self.verify_badge = ctk.CTkLabel(
-            tag_row,
-            text="  Unverified Reference  ",
-            font=font(11, "bold"),
-            text_color=COLORS["warning_text"],
-            fg_color=COLORS["warning_bg"],
+            pills,
+            text="  Schedule Not Set  ",
+            font=font(10, "bold"),
+            text_color=COLORS["neutral_text"],
+            fg_color=COLORS["neutral_bg"],
             corner_radius=10,
-            height=24,
+            height=22,
         )
         self.verify_badge.pack(side="left")
 
         ctk.CTkLabel(
             left,
             text=BOOKING_CATEGORY,
-            font=font(24, "bold"),
+            font=font(23, "bold"),
             text_color=COLORS["text_on_dark"],
             anchor="w",
-        ).pack(anchor="w", pady=(2, 4))
+        ).pack(anchor="w", pady=(2, 2))
 
         self.hero_headline = ctk.CTkLabel(
             left,
-            text="Countdown to Target Quota Release",
-            font=font(14, "bold"),
+            text="Release Schedule Not Yet Confirmed",
+            font=font(13, "bold"),
             text_color=COLORS["gold"],
             anchor="w",
         )
@@ -110,102 +115,91 @@ class DashboardView(ctk.CTkScrollableFrame):
 
         self.hero_target_label = ctk.CTkLabel(
             left,
-            text="Target Release: --",
-            font=font(13, "normal"),
+            text="Target Release: Not set",
+            font=font(12, "normal"),
             text_color=COLORS["text_on_maroon"],
             anchor="w",
         )
-        self.hero_target_label.pack(anchor="w", pady=(2, 2))
+        self.hero_target_label.pack(anchor="w", pady=(3, 1))
 
         self.current_ist_label = ctk.CTkLabel(
             left,
-            text="Current Time: --",
+            text="Current IST: --",
             font=font(11, "normal"),
             text_color=COLORS["text_on_maroon"],
             anchor="w",
         )
-        self.current_ist_label.pack(anchor="w", pady=(0, 4))
+        self.current_ist_label.pack(anchor="w", pady=(0, 12))
 
-        self.hero_detail = ctk.CTkLabel(
-            left,
-            text="",
-            font=font(12, "normal"),
-            text_color=COLORS["text_on_maroon"],
-            anchor="w",
-            justify="left",
-            wraplength=470,
-        )
-        self.hero_detail.pack(anchor="w", pady=(2, 16))
-
-        btn_row = ctk.CTkFrame(left, fg_color="transparent")
-        btn_row.pack(anchor="w")
+        btns = ctk.CTkFrame(left, fg_color="transparent")
+        btns.pack(anchor="w")
 
         ctk.CTkButton(
-            btn_row,
+            btns,
             text="Open Official TTD Portal  ↗",
-            font=font(13, "bold"),
+            font=font(12, "bold"),
             fg_color=COLORS["gold"],
             hover_color=COLORS["gold_hover"],
             text_color=COLORS["text_on_gold"],
             corner_radius=10,
-            height=40,
-            width=224,
+            height=38,
+            width=210,
             command=self._open_portal,
-        ).pack(side="left", padx=(0, 10))
+        ).pack(side="left", padx=(0, 8))
 
         ctk.CTkButton(
-            btn_row,
-            text="Edit Schedule",
-            font=font(13, "bold"),
+            btns,
+            text="Booking Day Mode",
+            font=font(12, "bold"),
+            fg_color=COLORS["primary"],
+            hover_color=COLORS["primary_hover"],
+            text_color=COLORS["text_on_dark"],
+            corner_radius=10,
+            height=38,
+            width=148,
+            command=self.on_enter_booking_day,
+        ).pack(side="left", padx=(0, 8))
+
+        ctk.CTkButton(
+            btns,
+            text="Set Schedule",
+            font=font(12, "normal"),
             fg_color=COLORS["bg_hero_tile"],
             hover_color=COLORS["nav_active"],
             text_color=COLORS["text_on_dark"],
             border_width=1,
-            border_color=COLORS["gold"],
+            border_color=COLORS["border_strong"],
             corner_radius=10,
-            height=40,
-            width=128,
+            height=38,
+            width=108,
             command=lambda: self.on_navigate("reminders"),
         ).pack(side="left")
 
         right = ctk.CTkFrame(hero, fg_color="transparent")
         right.grid(row=0, column=1, sticky="e", padx=(0, 24), pady=22)
 
-        tiles_frame = ctk.CTkFrame(right, fg_color="transparent")
-        tiles_frame.pack()
+        tiles = ctk.CTkFrame(right, fg_color="transparent")
+        tiles.pack()
 
         self._countdown_vars: dict[str, ctk.StringVar] = {}
         for idx, (key, caption) in enumerate(
             [("days", "DAYS"), ("hours", "HOURS"), ("minutes", "MINS"), ("seconds", "SECS")]
         ):
             tile = ctk.CTkFrame(
-                tiles_frame,
+                tiles,
                 fg_color=COLORS["bg_hero_tile"],
                 corner_radius=12,
-                width=74,
-                height=86,
+                width=72,
+                height=84,
                 border_width=1,
-                border_color=COLORS["nav_active"],
+                border_color=COLORS["border_strong"],
             )
-            tile.grid(row=0, column=idx, padx=5)
+            tile.grid(row=0, column=idx, padx=4)
             tile.grid_propagate(False)
-
             var = ctk.StringVar(value="--")
             self._countdown_vars[key] = var
-
-            ctk.CTkLabel(
-                tile,
-                textvariable=var,
-                font=font(26, "bold"),
-                text_color=COLORS["text_on_dark"],
-            ).place(relx=0.5, rely=0.39, anchor="center")
-
-            ctk.CTkLabel(
-                tile,
-                text=caption,
-                font=font(10, "bold"),
-                text_color=COLORS["gold"],
-            ).place(relx=0.5, rely=0.76, anchor="center")
+            ctk.CTkLabel(tile, textvariable=var, font=font(25, "bold"), text_color=COLORS["text_on_dark"]).place(relx=0.5, rely=0.39, anchor="center")
+            ctk.CTkLabel(tile, text=caption, font=font(9, "bold"), text_color=COLORS["gold"]).place(relx=0.5, rely=0.77, anchor="center")
 
         self.source_note_label = ctk.CTkLabel(
             right,
@@ -213,167 +207,75 @@ class DashboardView(ctk.CTkScrollableFrame):
             font=font(11, "normal"),
             text_color=COLORS["text_on_maroon"],
             justify="center",
-            wraplength=320,
+            wraplength=310,
         )
-        self.source_note_label.pack(pady=(12, 0))
+        self.source_note_label.pack(pady=(10, 0))
 
-    def _build_readiness_and_dates_row(self) -> None:
-        # Left: Booking Readiness
-        chk_card = ctk.CTkFrame(
-            self,
-            fg_color=COLORS["bg_card"],
-            corner_radius=14,
-            border_width=1,
-            border_color=COLORS["border"],
+    def _build_summary_row(self) -> None:
+        # Left: Readiness + Pilgrim summary
+        left = ctk.CTkFrame(
+            self, fg_color=COLORS["bg_card"], corner_radius=14,
+            border_width=1, border_color=COLORS["border"],
         )
-        chk_card.grid(row=1, column=0, sticky="nsew", padx=(4, 7), pady=(0, 14))
+        left.grid(row=1, column=0, sticky="nsew", padx=(4, 7), pady=(0, 14))
 
-        chk_top = ctk.CTkFrame(chk_card, fg_color="transparent")
-        chk_top.pack(fill="x", padx=18, pady=(16, 4))
+        top = ctk.CTkFrame(left, fg_color="transparent")
+        top.pack(fill="x", padx=18, pady=(16, 4))
+        ctk.CTkLabel(top, text="PREPARATION PROGRESS", font=font(10, "bold"), text_color=COLORS["text_subtle"]).pack(side="left")
+        self.ready_pill = ctk.CTkLabel(top, text=" 0% ", font=font(10, "bold"), text_color=COLORS["warning_text"], fg_color=COLORS["warning_bg"], corner_radius=8, height=22)
+        self.ready_pill.pack(side="right")
 
-        ctk.CTkLabel(
-            chk_top,
-            text="BOOKING READINESS",
-            font=font(11, "bold"),
-            text_color=COLORS["text_subtle"],
-        ).pack(side="left")
+        self.ready_title = ctk.CTkLabel(left, text="0 / 9 Required Ready", font=font(17, "bold"), text_color=COLORS["text_main"])
+        self.ready_title.pack(anchor="w", padx=18, pady=(2, 8))
 
-        self.readiness_pill = ctk.CTkLabel(
-            chk_top,
-            text="  0%  ",
-            font=font(11, "bold"),
-            text_color=COLORS["warning_text"],
-            fg_color=COLORS["warning_bg"],
-            corner_radius=8,
-            height=22,
+        self.ready_bar = ctk.CTkProgressBar(left, progress_color=COLORS["success_bar"], fg_color=COLORS["neutral_bg"], height=10, corner_radius=5)
+        self.ready_bar.pack(fill="x", padx=18, pady=(0, 8))
+
+        self.ready_sub = ctk.CTkLabel(left, text="", font=font(12, "normal"), text_color=COLORS["text_muted"])
+        self.ready_sub.pack(anchor="w", padx=18, pady=(0, 6))
+
+        self.pilgrim_summary_lbl = ctk.CTkLabel(left, text="", font=font(12, "bold"), text_color=COLORS["gold"])
+        self.pilgrim_summary_lbl.pack(anchor="w", padx=18, pady=(0, 12))
+
+        btns = ctk.CTkFrame(left, fg_color="transparent")
+        btns.pack(anchor="w", padx=18, pady=(0, 16))
+        ctk.CTkButton(btns, text="Checklist →", font=font(12, "bold"), fg_color=COLORS["primary"], hover_color=COLORS["primary_hover"], text_color=COLORS["text_on_dark"], corner_radius=8, height=32, width=116, command=lambda: self.on_navigate("checklist")).pack(side="left", padx=(0, 8))
+        ctk.CTkButton(btns, text="Pilgrims →", font=font(12, "bold"), fg_color=COLORS["neutral_bg"], hover_color=COLORS["border"], text_color=COLORS["text_main"], corner_radius=8, height=32, width=112, command=lambda: self.on_navigate("pilgrims")).pack(side="left")
+
+        # Right: Ordered Acceptable Dates
+        right = ctk.CTkFrame(
+            self, fg_color=COLORS["bg_card"], corner_radius=14,
+            border_width=1, border_color=COLORS["border"],
         )
-        self.readiness_pill.pack(side="right")
+        right.grid(row=1, column=1, sticky="nsew", padx=(7, 4), pady=(0, 14))
 
-        self.readiness_value = ctk.CTkLabel(
-            chk_card,
-            text="0 / 9 Required Ready",
-            font=font(18, "bold"),
-            text_color=COLORS["text_main"],
-        )
-        self.readiness_value.pack(anchor="w", padx=18, pady=(2, 8))
+        rtop = ctk.CTkFrame(right, fg_color="transparent")
+        rtop.pack(fill="x", padx=18, pady=(16, 8))
+        ctk.CTkLabel(rtop, text="PREFERRED & BACKUP DATES", font=font(10, "bold"), text_color=COLORS["text_subtle"]).pack(side="left")
+        ctk.CTkButton(rtop, text="Manage →", font=font(11, "bold"), fg_color=COLORS["neutral_bg"], hover_color=COLORS["border"], text_color=COLORS["text_main"], corner_radius=8, height=26, width=88, command=lambda: self.on_navigate("dates")).pack(side="right")
 
-        self.readiness_bar = ctk.CTkProgressBar(
-            chk_card,
-            progress_color=COLORS["success_bar"],
-            fg_color=COLORS["neutral_bg"],
-            height=12,
-            corner_radius=6,
-        )
-        self.readiness_bar.pack(fill="x", padx=18, pady=(0, 8))
+        self.dates_box = ctk.CTkFrame(right, fg_color="transparent")
+        self.dates_box.pack(fill="x", padx=18, pady=(0, 16))
 
-        self.readiness_sub = ctk.CTkLabel(
-            chk_card,
-            text="",
-            font=font(12, "normal"),
-            text_color=COLORS["text_muted"],
-        )
-        self.readiness_sub.pack(anchor="w", padx=18, pady=(0, 10))
-
-        self.prep_mini_label = ctk.CTkLabel(
-            chk_card,
-            text="",
-            font=font(12, "bold"),
-            text_color=COLORS["primary"],
-        )
-        self.prep_mini_label.pack(anchor="w", padx=18, pady=(0, 12))
-
-        chk_btns = ctk.CTkFrame(chk_card, fg_color="transparent")
-        chk_btns.pack(anchor="w", padx=18, pady=(0, 16))
-
-        ctk.CTkButton(
-            chk_btns,
-            text="Open Checklist →",
-            font=font(12, "bold"),
-            fg_color=COLORS["primary"],
-            hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text_on_dark"],
-            corner_radius=8,
-            height=32,
-            command=lambda: self.on_navigate("checklist"),
-        ).pack(side="left", padx=(0, 8))
-
-        ctk.CTkButton(
-            chk_btns,
-            text="Pilgrim Sheet →",
-            font=font(12, "bold"),
-            fg_color=COLORS["neutral_bg"],
-            hover_color=COLORS["border"],
-            text_color=COLORS["text_main"],
-            corner_radius=8,
-            height=32,
-            command=lambda: self.on_navigate("pilgrim_sheet"),
-        ).pack(side="left")
-
-        # Right: Preferred March 2027 Dates
-        dates_card = ctk.CTkFrame(
-            self,
-            fg_color=COLORS["bg_card"],
-            corner_radius=14,
-            border_width=1,
-            border_color=COLORS["border"],
-        )
-        dates_card.grid(row=1, column=1, sticky="nsew", padx=(7, 4), pady=(0, 14))
-
-        dates_top = ctk.CTkFrame(dates_card, fg_color="transparent")
-        dates_top.pack(fill="x", padx=18, pady=(16, 6))
-
-        ctk.CTkLabel(
-            dates_top,
-            text="PREFERRED MARCH 2027 DATES",
-            font=font(11, "bold"),
-            text_color=COLORS["text_subtle"],
-        ).pack(side="left")
-
-        ctk.CTkButton(
-            dates_top,
-            text="Edit Dates →",
-            font=font(11, "bold"),
-            fg_color=COLORS["neutral_bg"],
-            hover_color=COLORS["border"],
-            text_color=COLORS["text_main"],
-            corner_radius=8,
-            height=26,
-            width=96,
-            command=lambda: self.on_navigate("preparation"),
-        ).pack(side="right")
-
-        self.dates_list_frame = ctk.CTkFrame(dates_card, fg_color="transparent")
-        self.dates_list_frame.pack(fill="x", padx=18, pady=(2, 16))
-        self.dates_list_frame.grid_columnconfigure(1, weight=1)
-
-    def _build_status_timeline_card(self) -> None:
+    def _build_timeline_card(self) -> None:
         card = ctk.CTkFrame(
-            self,
-            fg_color=COLORS["bg_card"],
-            corner_radius=14,
-            border_width=1,
-            border_color=COLORS["border"],
+            self, fg_color=COLORS["bg_card"], corner_radius=14,
+            border_width=1, border_color=COLORS["border"],
         )
         card.grid(row=2, column=0, columnspan=2, sticky="ew", padx=4, pady=(0, 14))
         card.grid_columnconfigure(0, weight=1)
 
         head = ctk.CTkFrame(card, fg_color="transparent")
-        head.grid(row=0, column=0, sticky="ew", padx=20, pady=(16, 8))
-
-        ctk.CTkLabel(
-            head,
-            text="BOOKING STATUS TIMELINE  (MANUAL UPDATES ONLY)",
-            font=font(11, "bold"),
-            text_color=COLORS["text_subtle"],
-        ).pack(side="left")
+        head.grid(row=0, column=0, sticky="ew", padx=18, pady=(16, 8))
+        ctk.CTkLabel(head, text="BOOKING PROGRESS TRACKER  (MANUAL ONLY)", font=font(10, "bold"), text_color=COLORS["text_subtle"]).pack(side="left")
 
         self.status_var = ctk.StringVar(value=self.db.get_setting("booking_status"))
-        self.status_menu = ctk.CTkOptionMenu(
+        ctk.CTkOptionMenu(
             head,
             variable=self.status_var,
             values=BOOKING_STATUS_OPTIONS,
-            font=font(12, "normal"),
-            dropdown_font=font(12, "normal"),
+            font=font(11, "normal"),
+            dropdown_font=font(11, "normal"),
             fg_color=COLORS["bg_card_alt"],
             button_color=COLORS["primary"],
             button_hover_color=COLORS["primary_hover"],
@@ -384,262 +286,112 @@ class DashboardView(ctk.CTkScrollableFrame):
             corner_radius=8,
             height=30,
             width=235,
-            command=self._handle_status_selected,
+            command=self._handle_status,
+        ).pack(side="right")
+
+        self.timeline_grid = ctk.CTkFrame(card, fg_color="transparent")
+        self.timeline_grid.grid(row=1, column=0, sticky="ew", padx=16, pady=(2, 8))
+
+        ref_row = ctk.CTkFrame(card, fg_color="transparent")
+        ref_row.grid(row=2, column=0, sticky="ew", padx=18, pady=(2, 14))
+        ref_row.grid_columnconfigure(1, weight=1)
+
+        ctk.CTkLabel(ref_row, text="Confirmation Ref (non-sensitive):", font=font(11, "bold"), text_color=COLORS["text_muted"]).grid(row=0, column=0, padx=(0, 8))
+        self.conf_ref_entry = ctk.CTkEntry(
+            ref_row, placeholder_text="Optional booking label only (never paste OTP/card/Aadhaar)",
+            font=font(12, "normal"), fg_color=COLORS["bg_input"], text_color=COLORS["text_main"],
+            border_color=COLORS["border_strong"], height=32, corner_radius=8,
         )
-        self.status_menu.pack(side="right")
-
-        self.timeline_frame = ctk.CTkFrame(card, fg_color="transparent")
-        self.timeline_frame.grid(row=1, column=0, sticky="ew", padx=18, pady=(4, 8))
-
-        self.timeline_history_label = ctk.CTkLabel(
-            card,
-            text="",
-            font=font(11, "normal"),
-            text_color=COLORS["text_muted"],
-            anchor="w",
-            justify="left",
-            wraplength=790,
-        )
-        self.timeline_history_label.grid(row=2, column=0, sticky="ew", padx=20, pady=(2, 16))
-
-    def _build_availability_card(self) -> None:
-        avail = get_authorized_availability_status()
-        card = ctk.CTkFrame(
-            self,
-            fg_color=COLORS["bg_card"],
-            corner_radius=14,
-            border_width=1,
-            border_color=COLORS["border_strong"],
-        )
-        card.grid(row=3, column=0, columnspan=2, sticky="ew", padx=4, pady=(0, 14))
-        card.grid_columnconfigure(0, weight=1)
-
-        header = ctk.CTkFrame(card, fg_color="transparent")
-        header.grid(row=0, column=0, sticky="ew", padx=20, pady=(14, 4))
-
-        ctk.CTkLabel(
-            header,
-            text=f"  {avail.badge_text.upper()}  ",
-            font=font(10, "bold"),
-            text_color=COLORS["info_text"],
-            fg_color=COLORS["info_bg"],
-            corner_radius=8,
-            height=22,
-        ).pack(side="left", padx=(0, 10))
-
-        ctk.CTkLabel(
-            header,
-            text=avail.headline,
-            font=font(14, "bold"),
-            text_color=COLORS["text_main"],
-        ).pack(side="left")
-
-        ctk.CTkLabel(
-            card,
-            text=avail.detail,
-            font=font(12, "normal"),
-            text_color=COLORS["text_muted"],
-            justify="left",
-            wraplength=790,
-            anchor="w",
-        ).grid(row=1, column=0, sticky="ew", padx=20, pady=(0, 10))
-
-        link_row = ctk.CTkFrame(card, fg_color="transparent")
-        link_row.grid(row=2, column=0, sticky="w", padx=20, pady=(0, 14))
-
+        self.conf_ref_entry.grid(row=0, column=1, sticky="ew", padx=(0, 8))
         ctk.CTkButton(
-            link_row,
-            text=f"Check Booking Portal ({OFFICIAL_PORTAL_URL})",
-            font=font(12, "bold"),
-            fg_color=COLORS["primary"],
-            hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text_on_dark"],
-            corner_radius=8,
-            height=32,
-            command=self._open_portal,
-        ).pack(side="left", padx=(0, 10))
-
-        ctk.CTkButton(
-            link_row,
-            text=f"Official Notices ({OFFICIAL_INFO_URL})",
-            font=font(12, "normal"),
-            fg_color=COLORS["neutral_bg"],
-            hover_color=COLORS["border"],
-            text_color=COLORS["text_main"],
-            corner_radius=8,
-            height=32,
-            command=self._open_info,
-        ).pack(side="left")
+            ref_row, text="Save Ref", font=font(11, "bold"), fg_color=COLORS["neutral_bg"],
+            hover_color=COLORS["border"], text_color=COLORS["text_main"], height=32, width=84,
+            corner_radius=8, command=self._save_conf_ref,
+        ).grid(row=0, column=2)
 
     def _build_bottom_row(self) -> None:
-        notif_card = ctk.CTkFrame(
-            self,
-            fg_color=COLORS["bg_card"],
-            corner_radius=14,
-            border_width=1,
-            border_color=COLORS["border"],
+        avail = get_authorized_availability_status()
+        notif = ctk.CTkFrame(
+            self, fg_color=COLORS["bg_card"], corner_radius=14,
+            border_width=1, border_color=COLORS["border"],
         )
-        notif_card.grid(row=4, column=0, sticky="nsew", padx=(4, 7), pady=(0, 10))
-
-        ctk.CTkLabel(
-            notif_card,
-            text="Next Desktop Reminder",
-            font=font(14, "bold"),
-            text_color=COLORS["text_main"],
-        ).pack(anchor="w", padx=18, pady=(16, 4))
-
-        self.notif_summary = ctk.CTkLabel(
-            notif_card,
-            text="",
-            font=font(12, "normal"),
-            text_color=COLORS["text_muted"],
-            justify="left",
-            wraplength=360,
-        )
+        notif.grid(row=3, column=0, sticky="nsew", padx=(4, 7), pady=(0, 12))
+        ctk.CTkLabel(notif, text="DESKTOP NOTIFICATION STATUS", font=font(10, "bold"), text_color=COLORS["text_subtle"]).pack(anchor="w", padx=18, pady=(16, 4))
+        self.notif_summary = ctk.CTkLabel(notif, text="", font=font(12, "normal"), text_color=COLORS["text_muted"], justify="left", wraplength=360)
         self.notif_summary.pack(anchor="w", padx=18, pady=(0, 12))
+        ctk.CTkButton(notif, text="Configure Reminders →", font=font(12, "bold"), fg_color=COLORS["neutral_bg"], hover_color=COLORS["border"], text_color=COLORS["text_main"], corner_radius=8, height=30, command=lambda: self.on_navigate("reminders")).pack(anchor="w", padx=18, pady=(0, 16))
 
-        ctk.CTkButton(
-            notif_card,
-            text="Manage Reminders & .ics Sync →",
-            font=font(12, "bold"),
-            fg_color=COLORS["neutral_bg"],
-            hover_color=COLORS["border"],
-            text_color=COLORS["text_main"],
-            corner_radius=8,
-            height=32,
-            command=lambda: self.on_navigate("reminders"),
-        ).pack(anchor="w", padx=18, pady=(0, 16))
-
-        safety_card = ctk.CTkFrame(
-            self,
-            fg_color=COLORS["bg_card"],
-            corner_radius=14,
-            border_width=1,
-            border_color=COLORS["border"],
+        av_card = ctk.CTkFrame(
+            self, fg_color=COLORS["bg_card"], corner_radius=14,
+            border_width=1, border_color=COLORS["border"],
         )
-        safety_card.grid(row=4, column=1, sticky="nsew", padx=(7, 4), pady=(0, 10))
+        av_card.grid(row=3, column=1, sticky="nsew", padx=(7, 4), pady=(0, 12))
+        ctk.CTkLabel(av_card, text="AVAILABILITY LIMITATION", font=font(10, "bold"), text_color=COLORS["info_text"]).pack(anchor="w", padx=18, pady=(16, 4))
+        ctk.CTkLabel(av_card, text=avail.headline, font=font(12, "bold"), text_color=COLORS["text_main"]).pack(anchor="w", padx=18, pady=(0, 3))
+        ctk.CTkLabel(av_card, text="No public API exists for live availability checks. Always verify directly on ttdevasthanams.ap.gov.in.", font=font(12, "normal"), text_color=COLORS["text_muted"], justify="left", wraplength=360).pack(anchor="w", padx=18, pady=(0, 10))
+        brow = ctk.CTkFrame(av_card, fg_color="transparent")
+        brow.pack(anchor="w", padx=18, pady=(0, 16))
+        ctk.CTkButton(brow, text="Portal ↗", font=font(11, "bold"), fg_color=COLORS["primary"], hover_color=COLORS["primary_hover"], text_color=COLORS["text_on_dark"], height=30, width=90, corner_radius=8, command=self._open_portal).pack(side="left", padx=(0, 8))
+        ctk.CTkButton(brow, text="tirumala.org ↗", font=font(11, "bold"), fg_color=COLORS["neutral_bg"], hover_color=COLORS["border"], text_color=COLORS["text_main"], height=30, width=116, corner_radius=8, command=self._open_info).pack(side="left")
 
-        ctk.CTkLabel(
-            safety_card,
-            text="Safe, Manual-First Flow",
-            font=font(14, "bold"),
-            text_color=COLORS["text_main"],
-        ).pack(anchor="w", padx=18, pady=(16, 4))
-
-        ctk.CTkLabel(
-            safety_card,
-            text=(
-                "• Focused exclusively on March 2027 ₹300 Special Entry Darshan.\n"
-                "• No Aadhaar, passport, OTP, password, or payment data collected.\n"
-                "• No automated submission, scraping, or queue/CAPTCHA bypass."
-            ),
-            font=font(12, "normal"),
-            text_color=COLORS["text_muted"],
-            justify="left",
-        ).pack(anchor="w", padx=18, pady=(0, 12))
-
-        ctk.CTkButton(
-            safety_card,
-            text="Review Privacy & Rules →",
-            font=font(12, "bold"),
-            fg_color=COLORS["neutral_bg"],
-            hover_color=COLORS["border"],
-            text_color=COLORS["text_main"],
-            corner_radius=8,
-            height=32,
-            command=lambda: self.on_navigate("about"),
-        ).pack(anchor="w", padx=18, pady=(0, 16))
-
-    def _render_preferred_dates(self) -> None:
-        for child in self.dates_list_frame.winfo_children():
+    def _render_dates(self) -> None:
+        for child in self.dates_box.winfo_children():
             child.destroy()
-
-        labels = ["#1 Primary", "#2 Backup", "#3 Backup", "#4 Backup"]
-        ranked = self.db.get_ranked_dates()
-        for idx, item in enumerate(ranked):
-            date_s = item.get("date", "") or "Not set"
-            slot_s = item.get("slot", "Any Available Slot")
-            row_f = ctk.CTkFrame(
-                self.dates_list_frame,
+        items = [d for d in self.db.get_date_priorities() if d.get("acceptable", True)][:4]
+        if not items:
+            ctk.CTkLabel(
+                self.dates_box,
+                text="No preferred dates added yet. Click 'Manage →' to rank March 2027 dates.",
+                font=font(12, "normal"), text_color=COLORS["text_subtle"], wraplength=360, justify="left",
+            ).pack(anchor="w", pady=8)
+            return
+        for idx, d in enumerate(items):
+            row = ctk.CTkFrame(
+                self.dates_box,
                 fg_color=COLORS["gold_soft_bg"] if idx == 0 else COLORS["bg_card_alt"],
                 corner_radius=8,
             )
-            row_f.grid(row=idx, column=0, columnspan=2, sticky="ew", pady=3)
+            row.pack(fill="x", pady=3)
             ctk.CTkLabel(
-                row_f,
-                text=labels[idx],
-                font=font(11, "bold"),
-                text_color=COLORS["gold_soft_text"] if idx == 0 else COLORS["text_subtle"],
-                width=82,
-                anchor="w",
+                row, text=f"#{idx + 1} {d['kind']}", font=font(10, "bold"),
+                text_color=COLORS["gold_soft_text"] if idx == 0 else COLORS["text_subtle"], width=82, anchor="w",
             ).pack(side="left", padx=(10, 6), pady=7)
             ctk.CTkLabel(
-                row_f,
-                text=f"{date_s}  •  {slot_s}",
+                row, text=f"{d['date']}  •  {d['slot']}",
                 font=font(12, "bold" if idx == 0 else "normal"),
-                text_color=COLORS["text_main"],
-                anchor="w",
-            ).pack(side="left", padx=(0, 10), pady=7)
+                text_color=COLORS["text_main"], anchor="w",
+            ).pack(side="left", pady=7)
 
     def _render_timeline(self) -> None:
-        for child in self.timeline_frame.winfo_children():
+        for child in self.timeline_grid.winfo_children():
             child.destroy()
-
-        current_status = self.db.get_setting("booking_status", BOOKING_STATUS_OPTIONS[0])
-        is_retrying = current_status == "Slot Unavailable / Retrying"
-        step_keys = [s[0] for s in BOOKING_TIMELINE_STEPS]
-        active_idx = step_keys.index(current_status) if current_status in step_keys else -1
-
-        for idx, (full_status, short_label) in enumerate(BOOKING_TIMELINE_STEPS):
-            self.timeline_frame.grid_columnconfigure(idx, weight=1, uniform="tl")
-            if is_retrying:
-                fg = COLORS["bg_card_alt"]
-                tc = COLORS["text_muted"]
-                bc = COLORS["warning_text"] if idx == 0 else COLORS["border"]
-                mark = "○"
-            elif idx < active_idx:
-                fg = COLORS["success_bg"]
-                tc = COLORS["success_text"]
-                bc = COLORS["success_bar"]
-                mark = "✓"
+        current = self.db.get_setting("booking_status", BOOKING_STATUS_OPTIONS[0])
+        active_idx = BOOKING_STATUS_OPTIONS.index(current) if current in BOOKING_STATUS_OPTIONS else 0
+        for idx, (full_label, short_label) in enumerate(BOOKING_TIMELINE_STEPS):
+            self.timeline_grid.grid_columnconfigure(idx % 4, weight=1, uniform="tl4")
+            if idx < active_idx:
+                fg, tc, bc, mark = COLORS["success_bg"], COLORS["success_text"], COLORS["success_bar"], "✓"
             elif idx == active_idx:
-                fg = COLORS["primary"]
-                tc = COLORS["text_on_dark"]
-                bc = COLORS["gold"]
-                mark = "●"
+                fg, tc, bc, mark = COLORS["primary"], COLORS["text_on_dark"], COLORS["gold"], "●"
             else:
-                fg = COLORS["bg_card_alt"]
-                tc = COLORS["text_muted"]
-                bc = COLORS["border"]
-                mark = str(idx + 1)
-
-            btn = ctk.CTkButton(
-                self.timeline_frame,
+                fg, tc, bc, mark = COLORS["bg_card_alt"], COLORS["text_muted"], COLORS["border"], str(idx + 1)
+            ctk.CTkButton(
+                self.timeline_grid,
                 text=f"{mark}  {short_label}",
-                font=font(12, "bold"),
-                fg_color=fg,
-                hover_color=COLORS["nav_active"] if idx == active_idx else COLORS["border"],
-                text_color=tc,
-                border_width=1,
-                border_color=bc,
-                corner_radius=10,
-                height=38,
-                command=lambda st=full_status: self._handle_status_selected(st),
-            )
-            btn.grid(row=0, column=idx, sticky="ew", padx=3)
+                font=font(11, "bold"),
+                fg_color=fg, hover_color=COLORS["nav_active"] if idx == active_idx else COLORS["border"],
+                text_color=tc, border_width=1, border_color=bc, corner_radius=9, height=34,
+                command=lambda st=full_label: self._handle_status(st),
+            ).grid(row=idx // 4, column=idx % 4, sticky="ew", padx=3, pady=3)
 
-        history = self.db.get_status_history(limit=3)
-        if is_retrying:
-            prefix = "Current: Slot Unavailable / Retrying (select a step above to resume).  "
-        else:
-            prefix = f"Current: {current_status}.  "
-        if history:
-            recent = "  •  ".join(f"{h['status']} ({h['timestamp']})" for h in history)
-            self.timeline_history_label.configure(text=prefix + "Recent: " + recent)
-        else:
-            self.timeline_history_label.configure(
-                text=prefix + "Click any step above or use the dropdown to log your manual progress."
-            )
+    def _handle_status(self, status: str) -> None:
+        self.on_status_change(status)
+        self.status_var.set(self.db.get_setting("booking_status", BOOKING_STATUS_OPTIONS[0]))
+        self._render_timeline()
+
+    def _save_conf_ref(self) -> None:
+        ok, msg = self.db.save_confirmation_ref(self.conf_ref_entry.get())
+        self.on_feedback(msg, "success" if ok else "error")
 
     def _open_portal(self) -> None:
         ok, msg = open_official_portal()
@@ -649,96 +401,64 @@ class DashboardView(ctk.CTkScrollableFrame):
         ok, msg = open_official_info()
         self.on_feedback(msg, "info" if ok else "error")
 
-    def _handle_status_selected(self, new_status: str) -> None:
-        self.on_status_change(new_status)
-        self.status_var.set(self.db.get_setting("booking_status", BOOKING_STATUS_OPTIONS[0]))
-        self._render_timeline()
-
     def update_countdown(self, snapshot: CountdownSnapshot | None = None) -> None:
-        """Update only the live countdown widgets (called every second)."""
         if snapshot is None:
             target = parse_release_datetime(
                 self.db.get_setting("release_date", ""),
                 self.db.get_setting("release_time", ""),
             )
             snapshot = compute_countdown(target)
-
         if snapshot.state in {"upcoming", "imminent"}:
             self._countdown_vars["days"].set(f"{snapshot.days:02d}")
             self._countdown_vars["hours"].set(f"{snapshot.hours:02d}")
             self._countdown_vars["minutes"].set(f"{snapshot.minutes:02d}")
             self._countdown_vars["seconds"].set(f"{snapshot.seconds:02d}")
         elif snapshot.state == "release_window":
-            for var in self._countdown_vars.values():
-                var.set("00")
+            for v in self._countdown_vars.values():
+                v.set("00")
         else:
-            for var in self._countdown_vars.values():
-                var.set("--")
-
+            for v in self._countdown_vars.values():
+                v.set("--")
         self.hero_headline.configure(text=snapshot.headline)
         self.hero_target_label.configure(text=f"Target Release: {snapshot.target_display}")
-        self.current_ist_label.configure(
-            text=f"Current IST: {now_ist().strftime('%d %b %Y, %I:%M:%S %p IST')}"
-        )
-        self.hero_detail.configure(text=snapshot.detail)
+        self.current_ist_label.configure(text=f"Current IST: {now_ist().strftime('%d %b %Y, %I:%M:%S %p IST')}")
 
     def refresh_data(self) -> None:
-        """Refresh all database-backed dashboard widgets."""
         has_date = bool(self.db.get_setting("release_date", "").strip())
         verified = has_date and self.db.get_bool("release_verified", False)
         if not has_date:
-            self.verify_badge.configure(
-                text="  Schedule Not Set  ",
-                text_color=COLORS["neutral_text"],
-                fg_color=COLORS["neutral_bg"],
-            )
+            self.verify_badge.configure(text="  Schedule Not Set  ", text_color=COLORS["neutral_text"], fg_color=COLORS["neutral_bg"])
         elif verified:
-            self.verify_badge.configure(
-                text="  User-Verified Official Date  ",
-                text_color=COLORS["success_text"],
-                fg_color=COLORS["success_bg"],
-            )
+            self.verify_badge.configure(text="  Officially Verified  ", text_color=COLORS["success_text"], fg_color=COLORS["success_bg"])
         else:
-            self.verify_badge.configure(
-                text="  Unverified Reference  ",
-                text_color=COLORS["warning_text"],
-                fg_color=COLORS["warning_bg"],
-            )
+            self.verify_badge.configure(text="  Unverified (Alerts Held)  ", text_color=COLORS["warning_text"], fg_color=COLORS["warning_bg"])
 
         self.source_note_label.configure(text=self.db.get_setting("release_source_note", ""))
         self.status_var.set(self.db.get_setting("booking_status", BOOKING_STATUS_OPTIONS[0]))
+        self.conf_ref_entry.delete(0, "end")
+        self.conf_ref_entry.insert(0, self.db.get_setting("confirmation_ref", ""))
 
         comp_all, total_all, comp_req, total_req = self.db.get_checklist_progress()
         pct = (comp_req / total_req) if total_req else 0.0
-        pct_int = int(round(pct * 100))
-        self.readiness_value.configure(text=f"{comp_req} / {total_req} Required Ready")
-        self.readiness_bar.set(pct)
-        self.readiness_sub.configure(
-            text=f"{comp_all} of {total_all} total items checked • {total_req - comp_req} required remaining"
-        )
-        if pct_int == 100:
-            self.readiness_pill.configure(
-                text="  READY ✓  ",
-                text_color=COLORS["success_text"],
-                fg_color=COLORS["success_bg"],
-            )
-        else:
-            self.readiness_pill.configure(
-                text=f"  {pct_int}%  ",
-                text_color=COLORS["warning_text"],
-                fg_color=COLORS["warning_bg"],
-            )
-
-        prep = self.db.get_preparation()
-        count = int(prep.get("pilgrim_count", 2))
-        self.prep_mini_label.configure(
-            text=f"Group Plan: {count} Pilgrim{'s' if count != 1 else ''} • ₹{count * 300:,} est. base fee • {prep.get('travel_mode', 'Undecided')}"
+        pct_i = int(round(pct * 100))
+        self.ready_title.configure(text=f"{comp_req} / {total_req} Required Ready")
+        self.ready_bar.set(pct)
+        self.ready_sub.configure(text=f"{comp_all} of {total_all} total checklist items complete")
+        self.ready_pill.configure(
+            text=" READY ✓ " if pct_i == 100 else f" {pct_i}% ",
+            text_color=COLORS["success_text"] if pct_i == 100 else COLORS["warning_text"],
+            fg_color=COLORS["success_bg"] if pct_i == 100 else COLORS["warning_bg"],
         )
 
-        self._render_preferred_dates()
+        selected = [p for p in self.db.get_pilgrims() if p.get("selected", True)]
+        count_display = len(selected) if selected else int(self.db.get_preparation().get("pilgrim_count", 2))
+        self.pilgrim_summary_lbl.configure(
+            text=f"{len(selected)} selected in Pilgrim Manager  •  Est. base fee: ₹{count_display * 300:,}"
+        )
+
+        self._render_dates()
         self._render_timeline()
 
         nxt = get_next_scheduled_reminder(self.db)
         self.notif_summary.configure(text=f"{nxt.summary}\n{nxt.detail}")
-
         self.update_countdown()
