@@ -14,7 +14,7 @@ import customtkinter as ctk
 
 from app.config import GENDER_OPTIONS, TARGET_MONTH, TIME_SLOT_OPTIONS
 from app.database import Database, validate_no_sensitive_data
-from app.services import open_official_portal
+from app.services import build_copy_queue, open_official_portal
 from app.ui.theme import COLORS, font
 
 
@@ -35,13 +35,19 @@ class FastSheetView(ctk.CTkScrollableFrame):
         # Purely in-memory session state — never saved to SQLite
         self._pilgrim_rows: list[dict[str, object]] = []
         self._copied_count = 0
+        self._queue_index = 0
+        self._on_mini_mode_cb: Callable[[], None] | None = None
 
         self.grid_columnconfigure(0, weight=1)
         self._build_header()
         self._build_privacy_banner()
+        self._build_queue_card()
         self._build_ranked_dates_card()
         self._build_pilgrim_sheet_card()
         self.sync_row_count_from_prep(initial=True)
+
+    def set_mini_mode_callback(self, cb: Callable[[], None]) -> None:
+        self._on_mini_mode_cb = cb
 
     def _build_header(self) -> None:
         head = ctk.CTkFrame(self, fg_color="transparent")
@@ -102,6 +108,90 @@ class FastSheetView(ctk.CTkScrollableFrame):
             anchor="w",
         ).pack(fill="x", padx=16, pady=11)
 
+    def _build_queue_card(self) -> None:
+        card = ctk.CTkFrame(
+            self,
+            fg_color=COLORS["bg_hero"],
+            corner_radius=14,
+            border_width=1,
+            border_color=COLORS["gold"],
+        )
+        card.grid(row=2, column=0, sticky="ew", padx=4, pady=(0, 14))
+        card.grid_columnconfigure(0, weight=1)
+
+        info_col = ctk.CTkFrame(card, fg_color="transparent")
+        info_col.grid(row=0, column=0, sticky="w", padx=18, pady=14)
+
+        ctk.CTkLabel(
+            info_col,
+            text="GUIDED 1-CLICK PASTE QUEUE",
+            font=font(10, "bold"),
+            text_color=COLORS["gold"],
+        ).pack(anchor="w")
+
+        self.queue_status_label = ctk.CTkLabel(
+            info_col,
+            text="Fill Pilgrim Names & Ages below, then tap Copy Next → Ctrl+V repeatedly.",
+            font=font(13, "bold"),
+            text_color=COLORS["text_on_dark"],
+            anchor="w",
+        )
+        self.queue_status_label.pack(anchor="w", pady=(2, 0))
+
+        self.queue_sub_label = ctk.CTkLabel(
+            info_col,
+            text="Copies in order: P1 Name → P1 Age → P2 Name → P2 Age → …",
+            font=font(11, "normal"),
+            text_color=COLORS["text_on_maroon"],
+            anchor="w",
+        )
+        self.queue_sub_label.pack(anchor="w", pady=(1, 0))
+
+        btns = ctk.CTkFrame(card, fg_color="transparent")
+        btns.grid(row=0, column=1, sticky="e", padx=18, pady=14)
+
+        self.copy_next_btn = ctk.CTkButton(
+            btns,
+            text="Copy Next  ▸",
+            font=font(13, "bold"),
+            fg_color=COLORS["gold"],
+            hover_color=COLORS["gold_hover"],
+            text_color=COLORS["text_on_gold"],
+            corner_radius=10,
+            height=40,
+            width=150,
+            command=self.copy_next_in_queue,
+        )
+        self.copy_next_btn.pack(side="left", padx=(0, 8))
+
+        ctk.CTkButton(
+            btns,
+            text="↺ Reset",
+            font=font(12, "bold"),
+            fg_color=COLORS["bg_hero_tile"],
+            hover_color=COLORS["nav_active"],
+            text_color=COLORS["text_on_dark"],
+            border_width=1,
+            border_color=COLORS["gold"],
+            corner_radius=10,
+            height=40,
+            width=76,
+            command=self.reset_queue,
+        ).pack(side="left", padx=(0, 8))
+
+        ctk.CTkButton(
+            btns,
+            text="Mini Bar",
+            font=font(12, "bold"),
+            fg_color=COLORS["bg_hero_tile"],
+            hover_color=COLORS["nav_active"],
+            text_color=COLORS["text_on_dark"],
+            corner_radius=10,
+            height=40,
+            width=84,
+            command=self._request_mini_mode,
+        ).pack(side="left")
+
     def _build_ranked_dates_card(self) -> None:
         card = ctk.CTkFrame(
             self,
@@ -110,7 +200,7 @@ class FastSheetView(ctk.CTkScrollableFrame):
             border_width=1,
             border_color=COLORS["border"],
         )
-        card.grid(row=2, column=0, sticky="ew", padx=4, pady=(0, 14))
+        card.grid(row=3, column=0, sticky="ew", padx=4, pady=(0, 14))
         card.grid_columnconfigure(1, weight=1)
         card.grid_columnconfigure(2, weight=2)
 
@@ -234,7 +324,7 @@ class FastSheetView(ctk.CTkScrollableFrame):
             border_width=1,
             border_color=COLORS["border"],
         )
-        card.grid(row=3, column=0, sticky="ew", padx=4, pady=(0, 14))
+        card.grid(row=4, column=0, sticky="ew", padx=4, pady=(0, 14))
         card.grid_columnconfigure(0, weight=1)
 
         top = ctk.CTkFrame(card, fg_color="transparent")
@@ -364,6 +454,7 @@ class FastSheetView(ctk.CTkScrollableFrame):
                 corner_radius=8,
             )
             name_entry.insert(0, val.get("name", ""))
+            name_entry.bind("<KeyRelease>", lambda _e: self.refresh_queue_banner())
             name_entry.grid(row=0, column=1, sticky="ew", padx=4, pady=10)
 
             copy_name_btn = ctk.CTkButton(
@@ -396,6 +487,7 @@ class FastSheetView(ctk.CTkScrollableFrame):
                 corner_radius=8,
             )
             age_entry.insert(0, val.get("age", ""))
+            age_entry.bind("<KeyRelease>", lambda _e: self.refresh_queue_banner())
             age_entry.grid(row=0, column=3, sticky="ew", padx=4, pady=10)
 
             copy_age_btn = ctk.CTkButton(
@@ -498,6 +590,8 @@ class FastSheetView(ctk.CTkScrollableFrame):
         prep = self.db.get_preparation()
         desired = max(1, min(6, int(prep.get("pilgrim_count", 2))))
         self._render_rows([{"name": "", "age": "", "gender": "Male"} for _ in range(desired)])
+        self._queue_index = 0
+        self.refresh_queue_banner()
         try:
             self.clipboard_clear()
         except Exception:
@@ -561,6 +655,72 @@ class FastSheetView(ctk.CTkScrollableFrame):
             self.after(1400, lambda: btn.winfo_exists() and btn.configure(text=default_label))
         except Exception:
             pass
+
+    def _request_mini_mode(self) -> None:
+        if self._on_mini_mode_cb is not None:
+            self._on_mini_mode_cb()
+
+    def get_queue(self) -> list[tuple[str, str]]:
+        return build_copy_queue(self._snapshot_current_rows())
+
+    def get_next_queue_label(self) -> str:
+        queue = self.get_queue()
+        if not queue:
+            return "Queue empty"
+        if self._queue_index >= len(queue):
+            return "Done ✓ (↺ Reset)"
+        lbl, _ = queue[self._queue_index]
+        return f"Copy {lbl} ({self._queue_index + 1}/{len(queue)})"
+
+    def refresh_queue_banner(self) -> None:
+        queue = self.get_queue()
+        if not queue:
+            self.queue_status_label.configure(
+                text="Fill Pilgrim Names & Ages below, then tap Copy Next → Ctrl+V repeatedly."
+            )
+            self.queue_sub_label.configure(
+                text="Copies in order: P1 Name → P1 Age → P2 Name → P2 Age → …"
+            )
+            self.copy_next_btn.configure(text="Copy Next  ▸")
+            return
+        if self._queue_index >= len(queue):
+            self.queue_status_label.configure(text=f"All {len(queue)} fields copied ✓")
+            self.queue_sub_label.configure(
+                text="Tap ↺ Reset to start over, or type IDs / OTP / payment manually on TTD portal."
+            )
+            self.copy_next_btn.configure(text="All Done ✓")
+            return
+        lbl, val = queue[self._queue_index]
+        preview = val if len(val) <= 28 else val[:25] + "…"
+        self.queue_status_label.configure(
+            text=f"Ready ({self._queue_index + 1}/{len(queue)}): {lbl} — {preview}"
+        )
+        self.queue_sub_label.configure(
+            text="Tap Copy Next (or press Ctrl+Shift+C here), then press Ctrl+V on ttdevasthanams.ap.gov.in."
+        )
+        self.copy_next_btn.configure(text=f"Copy {lbl}  ▸")
+
+    def copy_next_in_queue(self) -> str:
+        queue = self.get_queue()
+        if not queue:
+            self.on_feedback(
+                "Add at least one valid Pilgrim Name or Age below first (no IDs/Aadhaar).",
+                "warning",
+            )
+            self.refresh_queue_banner()
+            return "empty"
+        if self._queue_index >= len(queue):
+            self._queue_index = 0
+        lbl, val = queue[self._queue_index]
+        self._copy_text(val, lbl)
+        self._queue_index += 1
+        self.refresh_queue_banner()
+        return f"Copied {lbl}"
+
+    def reset_queue(self) -> None:
+        self._queue_index = 0
+        self.refresh_queue_banner()
+        self.on_feedback("Guided copy queue reset to P1 Name.", "info")
 
     def _save_ranked_dates(self) -> None:
         entries = [

@@ -68,3 +68,23 @@ def get_authorized_availability_status() -> AvailabilityStatus:
         detail=AVAILABILITY_LIMITATION_TEXT,
         official_url=OFFICIAL_PORTAL_URL,
     )
+
+
+def build_copy_queue(pilgrims: list[dict[str, str]]) -> list[tuple[str, str]]:
+    """Build an ordered session-only copy queue: [(label, value), ...].
+
+    Skips empty fields and enforces non-sensitive checks before including names.
+    """
+    from app.database import validate_no_sensitive_data
+
+    queue: list[tuple[str, str]] = []
+    for idx, p in enumerate(pilgrims, start=1):
+        name = str(p.get("name", "")).strip()
+        age = str(p.get("age", "")).strip()
+        if name:
+            ok, _ = validate_no_sensitive_data(name)
+            if ok:
+                queue.append((f"P{idx} Name", name))
+        if age and age.isdigit() and 1 <= int(age) <= 120:
+            queue.append((f"P{idx} Age", age))
+    return queue

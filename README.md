@@ -8,6 +8,7 @@ A modern Windows 11 desktop assistant built with Python and **CustomTkinter** to
 
 ## Features
 
+- **Guided `Copy Next ▸` Queue & `Mini Bar` Mode** — Tap **`Copy Next ▸`** (`Ctrl+Shift+C` on desktop, `Alt+N` on web) → `Ctrl+V` repeatedly to paste `P1 Name → P1 Age → P2 Name → P2 Age → …` in exact order. Collapse the Windows app to a sleek always-on-top **Mini Bar** beside your browser, or hit **`Start Booking Mode ↗`** on the Dashboard to jump straight in!
 - **Fast Copy Sheet (Session RAM Only)** — Speeds up manual booking with **1-click Copy Name / Copy Age** buttons (`Copy → Ctrl+V` into the TTD form), **never saved** to SQLite, `localStorage`, disk, or GitHub (wipes on close + 1-click **Clear Session Now**). Strictly no Aadhaar/ID/OTP/password/payment fields.
 - **Ranked March 2027 Fallback Dates (`#1 Primary` – `#4 Backup`)** — Switch instantly if your first choice fills up.
 - **Pin Window on Top (Windows 11)** — Keep the assistant docked cleanly beside your browser while booking manually.

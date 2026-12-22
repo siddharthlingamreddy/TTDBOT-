@@ -28,12 +28,14 @@ class DashboardView(ctk.CTkScrollableFrame):
         db: Database,
         *,
         on_navigate: Callable[[str], None],
+        on_start_booking: Callable[[], None],
         on_status_change: Callable[[str], None],
         on_feedback: Callable[[str, str], None],
     ) -> None:
         super().__init__(parent, fg_color="transparent", corner_radius=0)
         self.db = db
         self.on_navigate = on_navigate
+        self.on_start_booking = on_start_booking
         self.on_status_change = on_status_change
         self.on_feedback = on_feedback
 
@@ -126,15 +128,15 @@ class DashboardView(ctk.CTkScrollableFrame):
 
         ctk.CTkButton(
             btn_row,
-            text="Open Official TTD Portal  ↗",
+            text="Start Booking Mode  ↗",
             font=font(13, "bold"),
             fg_color=COLORS["gold"],
             hover_color=COLORS["gold_hover"],
             text_color=COLORS["text_on_gold"],
             corner_radius=10,
             height=40,
-            width=220,
-            command=self._open_portal,
+            width=205,
+            command=self.on_start_booking,
         ).pack(side="left", padx=(0, 10))
 
         ctk.CTkButton(

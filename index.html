@@ -615,7 +615,7 @@
           <div class="hero-target" id="heroTarget">Target Release: --</div>
           <div class="hero-detail" id="heroDetail">Loading IST countdown…</div>
           <div class="btn-row">
-            <a class="btn btn-gold" href="https://ttdevasthanams.ap.gov.in/" target="_blank" rel="noopener noreferrer">Open Official TTD Portal ↗</a>
+            <button class="btn btn-gold" type="button" id="startBookingBtn">Start Booking Mode ↗</button>
             <button class="btn btn-outline-gold" type="button" data-goto="fastsheet">⚡ Fast Copy Sheet</button>
             <button class="btn btn-outline-gold" type="button" data-goto="reminders">Edit Schedule</button>
           </div>
@@ -699,6 +699,20 @@
 
       <div class="card" style="background:var(--info-bg);border-color:var(--border-strong);color:var(--info-text);font-size:12.5px;">
         🧠 <strong>In-Memory Only:</strong> Pilgrim names, ages, and genders entered below are <strong>NEVER</strong> saved to <code>localStorage</code>, disk, or GitHub — they wipe automatically when you close or refresh this tab. Keep Aadhaar/photo IDs offline and type them directly on <strong>ttdevasthanams.ap.gov.in</strong> only.
+      </div>
+
+      <div class="card" style="background:var(--bg-hero);border-color:var(--gold);color:#fff;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+          <div style="flex:1;min-width:220px;">
+            <div style="font-size:10.5px;font-weight:700;color:var(--gold);letter-spacing:0.6px;">GUIDED 1-CLICK PASTE QUEUE</div>
+            <div id="queueStatusTitle" style="font-size:14.5px;font-weight:700;margin-top:2px;">Fill Pilgrim Names &amp; Ages below, then tap Copy Next → Ctrl+V repeatedly.</div>
+            <div id="queueStatusSub" style="font-size:12px;color:var(--text-on-maroon);margin-top:2px;">Copies in order: P1 Name → P1 Age → P2 Name → P2 Age → …</div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-gold" type="button" id="copyNextQueueBtn">Copy Next ▸</button>
+            <button class="btn btn-outline-gold btn-sm" type="button" id="resetQueueBtn">↺ Reset</button>
+          </div>
+        </div>
       </div>
 
       <div class="card">
@@ -1022,6 +1036,43 @@
         { name: "", age: "", gender: "Male" },
         { name: "", age: "", gender: "Male" }
       ];
+      let queueIndex = 0;
+
+      function buildCopyQueue() {
+        const q = [];
+        sessionPilgrims.forEach((p, idx) => {
+          const name = (p.name || "").trim();
+          const age = (p.age || "").trim();
+          if (name && validateNoSensitive(name)[0]) q.push({ label: `P${idx + 1} Name`, value: name });
+          if (/^\d+$/.test(age) && Number(age) >= 1 && Number(age) <= 120) q.push({ label: `P${idx + 1} Age`, value: age });
+        });
+        return q;
+      }
+
+      function refreshQueueBanner() {
+        const q = buildCopyQueue();
+        const title = document.getElementById("queueStatusTitle");
+        const sub = document.getElementById("queueStatusSub");
+        const btn = document.getElementById("copyNextQueueBtn");
+        if (!title) return;
+        if (!q.length) {
+          title.textContent = "Fill Pilgrim Names & Ages below, then tap Copy Next → Ctrl+V repeatedly.";
+          sub.textContent = "Copies in order: P1 Name → P1 Age → P2 Name → P2 Age → …";
+          btn.textContent = "Copy Next ▸";
+          return;
+        }
+        if (queueIndex >= q.length) {
+          title.textContent = `All ${q.length} fields copied ✓`;
+          sub.textContent = "Tap ↺ Reset to start over, or type IDs / OTP / payment manually on TTD portal.";
+          btn.textContent = "All Done ✓";
+          return;
+        }
+        const cur = q[queueIndex];
+        const preview = cur.value.length > 28 ? cur.value.slice(0, 25) + "…" : cur.value;
+        title.textContent = `Ready (${queueIndex + 1}/${q.length}): ${cur.label} — ${preview}`;
+        sub.textContent = "Tap Copy Next (or Alt+N), then press Ctrl+V on ttdevasthanams.ap.gov.in.";
+        btn.textContent = `Copy ${cur.label} ▸`;
+      }
 
       function defaultState() {
         return {
@@ -1494,10 +1545,16 @@
         `).join("");
 
         host.querySelectorAll("[data-pname]").forEach(el => {
-          el.addEventListener("input", () => { sessionPilgrims[Number(el.dataset.pname)].name = el.value; });
+          el.addEventListener("input", () => {
+            sessionPilgrims[Number(el.dataset.pname)].name = el.value;
+            refreshQueueBanner();
+          });
         });
         host.querySelectorAll("[data-page]").forEach(el => {
-          el.addEventListener("input", () => { sessionPilgrims[Number(el.dataset.page)].age = el.value; });
+          el.addEventListener("input", () => {
+            sessionPilgrims[Number(el.dataset.page)].age = el.value;
+            refreshQueueBanner();
+          });
         });
         host.querySelectorAll("[data-pgender]").forEach(el => {
           el.addEventListener("change", () => { sessionPilgrims[Number(el.dataset.pgender)].gender = el.value; });
@@ -1672,6 +1729,48 @@
         showBanner("Unverified reference schedule restored (24 Dec 2026, 10:00 AM IST).", "info");
       });
 
+      document.getElementById("startBookingBtn").addEventListener("click", () => {
+        window.open("https://ttdevasthanams.ap.gov.in/", "_blank", "noopener,noreferrer");
+        state.bookingStatus = "Portal Opened (Manual Check)";
+        saveState();
+        navigate("fastsheet");
+        refreshQueueBanner();
+        const { compReq, totalReq } = checklistProgress();
+        showBanner(
+          compReq < totalReq
+            ? `Booking Mode started! (${totalReq - compReq} required checklist item(s) still unchecked.) Complete login, OTP, CAPTCHA & payment manually.`
+            : "Booking Mode ready — all required checklist items done! Official portal opened.",
+          compReq < totalReq ? "warning" : "success",
+          9000
+        );
+      });
+
+      document.getElementById("copyNextQueueBtn").addEventListener("click", async () => {
+        const q = buildCopyQueue();
+        if (!q.length) {
+          showBanner("Add at least one valid Pilgrim Name or Age below first (no IDs/Aadhaar).", "warning");
+          return;
+        }
+        if (queueIndex >= q.length) queueIndex = 0;
+        const item = q[queueIndex];
+        await copyQuick(item.value, item.label, null, "");
+        queueIndex += 1;
+        refreshQueueBanner();
+      });
+
+      document.getElementById("resetQueueBtn").addEventListener("click", () => {
+        queueIndex = 0;
+        refreshQueueBanner();
+        showBanner("Guided copy queue reset to P1 Name.", "info");
+      });
+
+      document.addEventListener("keydown", e => {
+        if (e.altKey && (e.key === "n" || e.key === "N")) {
+          e.preventDefault();
+          document.getElementById("copyNextQueueBtn").click();
+        }
+      });
+
       document.getElementById("saveRankedBtn").addEventListener("click", () => {
         const host = document.getElementById("rankedDatesList");
         state.rankedDates = [0, 1, 2, 3].map(i => ({
@@ -1703,7 +1802,9 @@
         if (confirm("Erase all temporary pilgrim names and ages from memory?")) {
           const desired = Math.max(1, Math.min(6, state.prep.pilgrimCount || 2));
           sessionPilgrims = Array.from({ length: desired }, () => ({ name: "", age: "", gender: "Male" }));
+          queueIndex = 0;
           renderPilgrimCopyRows();
+          refreshQueueBanner();
           showBanner("Session-only copy sheet wiped from memory.", "info");
         }
       });
@@ -1750,6 +1851,7 @@
         () => ({ name: "", age: "", gender: "Male" })
       );
       renderPilgrimCopyRows();
+      refreshQueueBanner();
       renderPrep();
       renderChecklist();
       renderReminders();

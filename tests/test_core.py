@@ -20,7 +20,12 @@ from app.scheduler import (
     validate_date_str,
     validate_time_str,
 )
-from app.services import get_authorized_availability_status, is_allowed_official_url, open_official_portal
+from app.services import (
+    build_copy_queue,
+    get_authorized_availability_status,
+    is_allowed_official_url,
+    open_official_portal,
+)
 
 
 class TestPrivacyGuards(unittest.TestCase):
@@ -196,6 +201,25 @@ class TestServicesAndNotifications(unittest.TestCase):
         status = get_authorized_availability_status()
         self.assertFalse(status.live_check_supported)
         self.assertEqual(status.official_url, OFFICIAL_PORTAL_URL)
+
+    def test_build_copy_queue_filters_sensitive_and_empty(self) -> None:
+        queue = build_copy_queue(
+            [
+                {"name": "Rama Rao", "age": "35", "gender": "Male"},
+                {"name": "1234 5678 9012", "age": "28", "gender": "Female"},  # blocked Aadhaar-like
+                {"name": "Sita Devi", "age": "999", "gender": "Female"},  # invalid age skipped
+                {"name": "", "age": "", "gender": "Male"},
+            ]
+        )
+        self.assertEqual(
+            queue,
+            [
+                ("P1 Name", "Rama Rao"),
+                ("P1 Age", "35"),
+                ("P2 Age", "28"),
+                ("P3 Name", "Sita Devi"),
+            ],
+        )
 
     def test_notification_fallback_logs(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
