@@ -15,7 +15,7 @@ A fast, minimal, privacy-first companion built strictly for **copying pilgrim de
    - Add unlimited pilgrims, edit, delete (with explicit confirmation), search by name, organize into family groups, and select/deselect individuals or groups.
    - Instant **`← Previous` / `Next →`** navigation (`Alt+←` / `Alt+→` keyboard shortcuts on web).
    - Individual copy buttons: **Copy Name**, **Copy Age**, **Copy Gender**, **Copy ID Type**.
-   - **Optional ID Number (Session RAM only):** Masked by default with `Show`/`Hide` toggle and its own **separate explicit `Copy ID Number` button**. Never stored to `localStorage`/SQLite, never included in **`COPY ALL`**, and cleared on refresh/exit (or via `Clear IDs (RAM)`).
+   - **Optional ID Number (Encrypted Local ID Vault on Web):** Masked by default with `Show`/`Hide` toggle and its own **separate explicit `Copy ID Number` button**. On the web app, set a local passphrase in the **ID Vault** bar to encrypt ID numbers with **AES-GCM-256 (PBKDF2-SHA256, 100,000 iterations)** in `localStorage` (`ttdbot_id_vault_v1`) so they survive browser refreshes — never stored in plain text and never included in **`COPY ALL`**. On the desktop app, ID numbers remain in session RAM while the window is open.
    - Prominent **`COPY ALL (Name, Age, Gender, ID Type)`** button copying non-sensitive fields in a predictable labeled format.
 2. **Date & Slot Manager**
    - Configure **1st, 2nd, and 3rd preferred dates**, **Preferred Time Slot**, and **Backup Time Slot**.

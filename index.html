@@ -458,6 +458,26 @@
     }
     .slot-row { display: flex; gap: 6px; align-items: center; }
 
+    /* Encrypted Local ID Vault Bar */
+    .vault-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      margin-bottom: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .vault-bar.unlocked { border-color: var(--ok); background: var(--ok-bg); color: var(--ok-ink); }
+    .vault-bar.locked { border-color: var(--gold); background: var(--gold-soft); color: var(--text); }
+    .vault-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .vault-controls input { width: 190px; padding: 6px 9px; font-size: 12px; }
+
     /* Notice / Status */
     .notice {
       font-size: 12px;
@@ -665,20 +685,23 @@
             </select>
           </div>
           <div>
-            <label for="fIdNum">ID Number (optional • session RAM only)</label>
+            <label for="fIdNum">ID Number (optional • encrypted locally if Vault unlocked)</label>
             <div class="id-input-wrap">
-              <input type="password" id="fIdNum" maxlength="20" placeholder="Never saved • clears on refresh" autocomplete="off" spellcheck="false" />
+              <input type="password" id="fIdNum" maxlength="20" placeholder="Saved encrypted with passphrase" autocomplete="off" spellcheck="false" />
               <button class="btn btn-neutral btn-sm" type="button" id="toggleFormIdVisBtn">Show</button>
             </div>
           </div>
         </div>
         <div class="form-actions">
-          <span class="form-note">Name, Age, Gender, Group &amp; ID Type stay on this device (localStorage). ID Number stays in RAM only and is excluded from COPY ALL.</span>
+          <span class="form-note">Name, Age, Gender, Group &amp; ID Type stay on this device (localStorage). ID Numbers are AES-GCM-256 encrypted locally via your ID Vault passphrase and excluded from COPY ALL.</span>
           <div style="display:flex;gap:8px;">
             <button class="btn btn-primary btn-sm" type="button" id="savePilgrimBtn">Save Pilgrim</button>
           </div>
         </div>
       </div>
+
+      <!-- Encrypted Local ID Vault Bar (visible in both Full & Booking Mode) -->
+      <div class="vault-bar" id="idVaultBar" aria-live="polite"></div>
 
       <!-- Search & Family Group Controls -->
       <div class="toolbar">
@@ -771,7 +794,7 @@
     <footer class="privacy-footer full-only">
       <div style="max-width:740px;">
         <p><strong>Where your data is stored:</strong> Pilgrim names, ages, genders, family groups, ID types, preferred dates, slots, and theme are stored in <strong>plain-text browser localStorage</strong> on this device only (not encrypted). Nothing is sent to any external server or analytics.</p>
-        <p style="margin-top:4px;"><strong>Sensitive ID numbers:</strong> Kept in <strong>session RAM only</strong> — excluded from <strong>COPY ALL</strong> and automatically cleared when you refresh or close this tab. If TTD blocks pasting on any field, type it manually; TTDBOT never bypasses TTD paste, CAPTCHA, OTP, queue, or rate-limit restrictions.</p>
+        <p style="margin-top:4px;"><strong>Sensitive ID numbers:</strong> Never stored in plain text. Set a passphrase in the <strong>ID Vault</strong> bar to encrypt them locally in your browser using <strong>AES-GCM-256 (PBKDF2-SHA256, 100,000 iterations)</strong> so they survive refreshes — you unlock them with your passphrase after reloading. Forgotten passphrases cannot be recovered. Excluded from <strong>COPY ALL</strong>. If TTD blocks pasting on any field, type it manually.</p>
       </div>
       <div class="privacy-actions">
         <button class="btn btn-neutral btn-sm" type="button" id="clearRamIdsFooterBtn">Clear Session IDs</button>
@@ -789,6 +812,8 @@
     (function () {
       const STORAGE_KEY = "ttdbot_copy_v1";
       const LEGACY_V2_KEY = "ttdbot_2_state_v1";
+      const VAULT_KEY = "ttdbot_id_vault_v1";
+      const HAS_WEB_CRYPTO = Boolean(window.crypto && window.crypto.subtle && window.isSecureContext);
 
       const TIME_SLOTS = [
         "Any Available Slot",
@@ -858,8 +883,9 @@
       }
 
       let state = loadState();
-      // STRICTLY IN-MEMORY ONLY: never written to localStorage, COPY ALL, or logs.
+      // Decrypted ID numbers live ONLY in memory; disk copy in VAULT_KEY is AES-GCM-256 encrypted.
       const sessionIds = new Map();
+      let vaultPassphrase = null;
       let editingId = null;
       let groupFilter = "All";
       let searchQuery = "";
@@ -868,6 +894,161 @@
 
       function saveState() {
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+      }
+
+      // --- Web Crypto AES-GCM-256 Encrypted Local ID Vault ---
+      function hasSavedVault() {
+        try { return Boolean(localStorage.getItem(VAULT_KEY)); } catch { return false; }
+      }
+      function b64FromBytes(bytes) {
+        let bin = "";
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin);
+      }
+      function bytesFromB64(b64) {
+        const bin = atob(b64);
+        const out = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+        return out;
+      }
+      async function deriveVaultKey(passphrase, saltBytes) {
+        const enc = new TextEncoder();
+        const keyMat = await crypto.subtle.importKey("raw", enc.encode(passphrase), "PBKDF2", false, ["deriveKey"]);
+        return crypto.subtle.deriveKey(
+          { name: "PBKDF2", salt: saltBytes, iterations: 100000, hash: "SHA-256" },
+          keyMat,
+          { name: "AES-GCM", length: 256 },
+          false,
+          ["encrypt", "decrypt"]
+        );
+      }
+      async function persistEncryptedVault() {
+        if (!vaultPassphrase) return false;
+        if (!HAS_WEB_CRYPTO) {
+          showStatus("Browser Web Crypto requires HTTPS to save encrypted IDs.", "err", 4500);
+          return false;
+        }
+        try {
+          const salt = crypto.getRandomValues(new Uint8Array(16));
+          const iv = crypto.getRandomValues(new Uint8Array(12));
+          const key = await deriveVaultKey(vaultPassphrase, salt);
+          const payload = JSON.stringify(Object.fromEntries(sessionIds.entries()));
+          const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(payload));
+          localStorage.setItem(VAULT_KEY, JSON.stringify({ v: 1, salt: b64FromBytes(salt), iv: b64FromBytes(iv), ct: b64FromBytes(new Uint8Array(ct)) }));
+          return true;
+        } catch {
+          showStatus("Could not encrypt ID Vault on this browser.", "err", 4500);
+          return false;
+        }
+      }
+      async function unlockVaultWithPassphrase(passphrase) {
+        if (!HAS_WEB_CRYPTO) {
+          showStatus("Web Crypto requires HTTPS — open via GitHub Pages URL.", "err", 4500);
+          return false;
+        }
+        if (!passphrase || passphrase.length < 4) {
+          showStatus("Enter a passphrase of at least 4 characters.", "err");
+          return false;
+        }
+        const raw = localStorage.getItem(VAULT_KEY);
+        if (!raw) {
+          vaultPassphrase = passphrase;
+          await persistEncryptedVault();
+          renderVaultBar();
+          showStatus("ID Vault created ✓ Entered ID numbers will auto-save encrypted.", "ok");
+          return true;
+        }
+        try {
+          const rec = JSON.parse(raw);
+          const salt = bytesFromB64(rec.salt);
+          const iv = bytesFromB64(rec.iv);
+          const ct = bytesFromB64(rec.ct);
+          const key = await deriveVaultKey(passphrase, salt);
+          const plainBuf = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, ct);
+          const obj = JSON.parse(new TextDecoder().decode(plainBuf));
+          const hadUnsaved = sessionIds.size > 0;
+          if (obj && typeof obj === "object") {
+            for (const [k, v] of Object.entries(obj)) {
+              if (v && !sessionIds.has(String(k))) sessionIds.set(String(k), String(v));
+            }
+          }
+          vaultPassphrase = passphrase;
+          if (hadUnsaved) await persistEncryptedVault();
+          renderPilgrims();
+          showStatus(`ID Vault unlocked ✓ Loaded ${sessionIds.size} saved ID number(s).`, "ok");
+          return true;
+        } catch {
+          showStatus("Wrong passphrase — could not unlock saved IDs.", "err", 4500);
+          return false;
+        }
+      }
+      function lockVault() {
+        vaultPassphrase = null;
+        sessionIds.clear();
+        document.getElementById("fIdNum").value = "";
+        renderPilgrims();
+        showStatus("ID Vault locked — decrypted IDs cleared from memory.", "warn");
+      }
+      function resetVault() {
+        if (!confirm("Delete the encrypted ID Vault and all saved ID numbers? Pilgrim names, ages, and dates will remain.")) return;
+        vaultPassphrase = null;
+        sessionIds.clear();
+        try { localStorage.removeItem(VAULT_KEY); } catch {}
+        document.getElementById("fIdNum").value = "";
+        renderPilgrims();
+        showStatus("ID Vault cleared.", "warn");
+      }
+      function renderVaultBar() {
+        const bar = document.getElementById("idVaultBar");
+        if (!bar) return;
+        if (!HAS_WEB_CRYPTO) {
+          bar.className = "vault-bar";
+          bar.innerHTML = `<span><strong>ID Vault unavailable:</strong> Open on HTTPS (GitHub Pages) to encrypt &amp; persist ID numbers across refreshes.</span>`;
+          return;
+        }
+        const exists = hasSavedVault();
+        if (vaultPassphrase) {
+          bar.className = "vault-bar unlocked";
+          bar.innerHTML = `
+            <span><strong>ID Vault Unlocked ✓</strong> ${sessionIds.size} ID number(s) auto-saved encrypted (AES-GCM-256) across refreshes.</span>
+            <div class="vault-controls">
+              <button class="btn btn-neutral btn-xs" type="button" id="vaultLockBtn">Lock</button>
+              <button class="btn btn-danger btn-xs" type="button" id="vaultResetUnlockedBtn">Reset Vault</button>
+            </div>
+          `;
+          document.getElementById("vaultLockBtn").addEventListener("click", lockVault);
+          document.getElementById("vaultResetUnlockedBtn").addEventListener("click", resetVault);
+          return;
+        }
+        if (exists) {
+          bar.className = "vault-bar locked";
+          bar.innerHTML = `
+            <span><strong>Saved IDs Locked:</strong> Enter your passphrase to unlock saved ID numbers.</span>
+            <div class="vault-controls">
+              <input type="password" id="vaultUnlockPassInput" placeholder="Vault passphrase" autocomplete="off" />
+              <button class="btn btn-gold btn-sm" type="button" id="vaultUnlockBtn">Unlock IDs</button>
+              <button class="btn btn-danger btn-xs" type="button" id="vaultResetLockedBtn">Reset</button>
+            </div>
+          `;
+          const inp = document.getElementById("vaultUnlockPassInput");
+          const doUnlock = () => unlockVaultWithPassphrase(inp.value);
+          document.getElementById("vaultUnlockBtn").addEventListener("click", doUnlock);
+          inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); doUnlock(); } });
+          document.getElementById("vaultResetLockedBtn").addEventListener("click", resetVault);
+          return;
+        }
+        bar.className = "vault-bar";
+        bar.innerHTML = `
+          <span><strong>Keep IDs across refreshes:</strong> Set a local passphrase (min 4 chars) to encrypt ID numbers with AES-GCM-256.</span>
+          <div class="vault-controls">
+            <input type="password" id="vaultCreatePassInput" placeholder="Create passphrase (min 4)" autocomplete="off" />
+            <button class="btn btn-gold btn-sm" type="button" id="vaultCreateBtn">Enable Vault</button>
+          </div>
+        `;
+        const inp = document.getElementById("vaultCreatePassInput");
+        const doCreate = () => unlockVaultWithPassphrase(inp.value);
+        document.getElementById("vaultCreateBtn").addEventListener("click", doCreate);
+        inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); doCreate(); } });
       }
 
       function esc(str) {
@@ -1078,6 +1259,7 @@
       }
 
       function renderPilgrims() {
+        renderVaultBar();
         const groups = getAllGroups();
         renderGroupControls(groups);
 
@@ -1146,8 +1328,8 @@
 
                 <div class="copy-field span-full">
                   <div class="cf-text">
-                    <div class="cf-label">ID Number (Session RAM Only • Excluded from Copy All)</div>
-                    <div class="cf-value ${ramId ? "" : "muted-val"}" id="spotIdDisplay">${ramId ? esc(maskId(ramId)) : "Not entered in this session"}</div>
+                    <div class="cf-label">ID Number (${vaultPassphrase ? "Saved Encrypted" : (hasSavedVault() ? "Locked in Vault" : "Session RAM Only")} • Excluded from Copy All)</div>
+                    <div class="cf-value ${ramId ? "" : "muted-val"}" id="spotIdDisplay">${ramId ? esc(maskId(ramId)) : (hasSavedVault() && !vaultPassphrase ? "Unlock ID Vault above to view saved ID" : "Not entered")}</div>
                   </div>
                   <div class="cf-actions">
                     ${ramId ? `<button class="btn btn-neutral btn-sm" type="button" id="spotToggleIdBtn">Show</button>` : ""}
@@ -1251,13 +1433,14 @@
         }));
       }
 
-      function deletePilgrim(id, name) {
+      async function deletePilgrim(id, name) {
         if (!confirm(`Delete "${name}" from your pilgrim list?`)) return;
         sessionIds.delete(id);
         state.pilgrims = state.pilgrims.filter(x => x.id !== id);
         if (editingId === id) closeForm();
         if (activePilgrimId === id) activePilgrimId = state.pilgrims[0] ? state.pilgrims[0].id : null;
         saveState();
+        if (vaultPassphrase) await persistEncryptedVault();
         renderPilgrims();
         showStatus(`Deleted "${name}".`, "warn");
       }
@@ -1363,7 +1546,7 @@
         document.getElementById("toggleFormIdVisBtn").textContent = showing ? "Show" : "Hide";
       });
 
-      document.getElementById("savePilgrimBtn").addEventListener("click", () => {
+      document.getElementById("savePilgrimBtn").addEventListener("click", async () => {
         const name = document.getElementById("fName").value.trim();
         const age = document.getElementById("fAge").value.trim();
         const gender = document.getElementById("fGender").value;
@@ -1399,9 +1582,20 @@
 
         activePilgrimId = pid;
         saveState();
+        let vaultMsg = "";
+        let msgLevel = "ok";
+        if (vaultPassphrase) {
+          const ok = await persistEncryptedVault();
+          vaultMsg = ok && idNumRaw ? " (ID saved encrypted ✓)" : "";
+        } else if (idNumRaw) {
+          vaultMsg = hasSavedVault()
+            ? " — unlock ID Vault above to save encrypted across refreshes."
+            : " — create a Vault passphrase above to keep ID after refresh.";
+          msgLevel = "warn";
+        }
         closeForm();
         renderPilgrims();
-        showStatus(idNumRaw ? `Saved "${name}" (ID kept in session RAM only).` : `Saved "${name}".`, "ok");
+        showStatus(`Saved "${name}"${vaultMsg}`, msgLevel, msgLevel === "warn" ? 5000 : 3200);
       });
 
       document.getElementById("searchInput").addEventListener("input", e => {
@@ -1436,19 +1630,21 @@
       document.getElementById("copyPrefSlotBtn").addEventListener("click", e => copyText(state.prefSlot, "Preferred Slot", e.currentTarget));
       document.getElementById("copyBackupSlotBtn").addEventListener("click", e => copyText(state.backupSlot, "Backup Slot", e.currentTarget));
 
-      function clearRamIds() {
+      async function clearRamIds() {
         sessionIds.clear();
         document.getElementById("fIdNum").value = "";
+        if (vaultPassphrase) await persistEncryptedVault();
         renderPilgrims();
-        showStatus("Cleared all session-RAM ID numbers.", "warn");
+        showStatus(vaultPassphrase ? "Cleared all ID numbers from memory and encrypted vault." : "Cleared all session-RAM ID numbers.", "warn");
       }
       document.getElementById("clearRamIdsTopBtn").addEventListener("click", clearRamIds);
       document.getElementById("clearRamIdsFooterBtn").addEventListener("click", clearRamIds);
 
       document.getElementById("clearAllDataBtn").addEventListener("click", () => {
-        if (!confirm("Delete ALL saved pilgrims, dates, slots, and session IDs from this browser? This cannot be undone.")) return;
+        if (!confirm("Delete ALL saved pilgrims, dates, slots, and encrypted ID Vault from this browser? This cannot be undone.")) return;
+        vaultPassphrase = null;
         sessionIds.clear();
-        try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(LEGACY_V2_KEY); } catch {}
+        try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(LEGACY_V2_KEY); localStorage.removeItem(VAULT_KEY); } catch {}
         state = defaultState();
         groupFilter = "All";
         searchQuery = "";
