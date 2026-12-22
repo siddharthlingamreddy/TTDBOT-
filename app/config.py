@@ -71,7 +71,7 @@ TRAVEL_MODE_OPTIONS = [
 ]
 
 GENDER_OPTIONS = ["Male", "Female", "Transgender"]
-ID_PROOF_TYPE_LABELS = ["Aadhaar", "Passport", "Voter ID", "Other Photo ID"]
+ID_PROOF_TYPE_LABELS = ["Aadhaar", "Passport", "Voter ID", "Driving Licence", "Other Photo ID"]
 
 # Configurable notification offsets matching Phase 9
 REMINDER_OFFSETS = [
