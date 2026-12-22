@@ -1,0 +1,25 @@
+# Python virtual environment
+.venv/
+venv/
+env/
+
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Local SQLite database (personal preferences & logs)
+data/
+*.db
+*.sqlite
+*.sqlite3
+
+# PyInstaller build artifacts
+build/
+dist/
+*.spec
+
+# VS Code & OS files
+.vscode/
+.DS_Store
+Thumbs.db
