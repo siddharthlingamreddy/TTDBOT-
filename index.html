@@ -573,7 +573,7 @@
       <div class="page-head">
         <div>
           <h1>Smart Pilgrim Manager</h1>
-          <p>Organize family groups and track readiness without collecting Aadhaar, passport, OTP, password, or payment numbers.</p>
+          <p>Organize family groups and track readiness. Optional Aadhaar / Photo ID numbers stay in session RAM only (never saved).</p>
         </div>
         <div class="btn-row">
           <button class="btn btn-ok btn-sm" type="button" id="validatePilgrimsBtn">Validate Selected</button>
@@ -582,7 +582,7 @@
       </div>
 
       <div class="notice warn">
-        <strong>Strict privacy:</strong> Only non-sensitive <strong>Name, Age, Gender, Family Group</strong>, and an offline ID-ready checkbox are saved locally. Never enter Aadhaar numbers, passport numbers, passwords, OTPs, or payment details.
+        <strong>Privacy &amp; RAM-only ID protection:</strong> <strong>Name, Age, Gender, Family Group</strong>, and ID type are saved locally. Any <strong>Aadhaar / Photo ID number</strong> you enter stays <strong>in session RAM only</strong> (masked by default) — it is <strong>never</strong> saved to storage, exported to JSON, printed, or logged, and clears automatically on refresh or tab close.
       </div>
 
       <div class="card">
@@ -605,19 +605,27 @@
             <select id="pGender"></select>
           </div>
           <div class="field">
-            <label for="pIdType">Offline ID Proof Type (label only)</label>
+            <label for="pIdType">ID Proof Type</label>
             <select id="pIdType"></select>
           </div>
-          <div class="field" style="justify-content:flex-end;">
-            <label class="check-row" style="margin-bottom:6px;">
+          <div class="field">
+            <label for="pIdNum">Aadhaar / ID Number <span class="subtle">(RAM only)</span></label>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <input type="password" id="pIdNum" autocomplete="off" spellcheck="false" maxlength="20" placeholder="Optional • cleared on refresh" style="flex:1;min-width:0;" />
+              <button class="btn btn-subtle btn-sm" type="button" id="toggleIdVisBtn" style="padding:8px 10px;white-space:nowrap;">Show</button>
+            </div>
+          </div>
+          <div class="field field-full">
+            <label class="check-row" style="margin:0;">
               <input type="checkbox" id="pIdReady" />
-              <span>Original ID ready offline</span>
+              <span>Original photo ID ready offline</span>
             </label>
           </div>
         </div>
         <div class="btn-row" style="margin-top:12px;">
           <button class="btn btn-primary btn-sm" type="button" id="pSaveBtn">Add Pilgrim</button>
           <button class="btn btn-subtle btn-sm" type="button" id="pCancelBtn" style="display:none;">Cancel Edit</button>
+          <button class="btn btn-err btn-sm" type="button" id="clearSessionIdsBtn">Clear Session IDs (RAM)</button>
         </div>
       </div>
 
@@ -913,6 +921,8 @@
       }
 
       let state = loadState();
+      // STRICTLY IN-MEMORY ONLY — never persisted to localStorage, JSON exports, printouts, or logs.
+      const sessionIdNumbers = new Map();
       let editingPilgrimId = null;
       let groupFilter = "All";
       let chkFilter = "All";
@@ -935,6 +945,22 @@
         if (CARD_RE.test(text)) return [false, "Blocked for privacy: detected a 13–19 digit card-like number."];
         if (AADHAAR_RE.test(text)) return [false, "Blocked for privacy: detected a 12-digit Aadhaar-like number."];
         return [true, ""];
+      }
+
+      // Session-RAM Aadhaar / ID helper (never stored on disk)
+      const _VD = [[0,1,2,3,4,5,6,7,8,9],[1,2,3,4,0,6,7,8,9,5],[2,3,4,0,1,7,8,9,5,6],[3,4,0,1,2,8,9,5,6,7],[4,0,1,2,3,9,5,6,7,8],[5,9,8,7,6,0,4,3,2,1],[6,5,9,8,7,1,0,4,3,2],[7,6,5,9,8,2,1,0,4,3],[8,7,6,5,9,3,2,1,0,4],[9,8,7,6,5,4,3,2,1,0]];
+      const _VP = [[0,1,2,3,4,5,6,7,8,9],[1,5,7,6,2,8,3,0,9,4],[5,8,0,3,7,9,6,1,4,2],[8,9,1,6,0,4,3,5,2,7],[9,4,5,3,1,2,6,8,7,0],[4,2,8,6,5,7,3,9,0,1],[2,7,9,3,8,0,6,4,1,5],[7,0,4,6,9,1,3,2,5,8]];
+      function aadhaarChecksumOk(digits) {
+        let c = 0;
+        const arr = digits.split("").reverse().map(Number);
+        for (let i = 0; i < arr.length; i++) c = _VD[c][_VP[i % 8][arr[i]]];
+        return c === 0;
+      }
+      function maskIdValue(val) {
+        const clean = String(val || "").replace(/\s+/g, "");
+        if (!clean) return "";
+        if (clean.length <= 4) return "•".repeat(clean.length);
+        return "•••• " + clean.slice(-4);
       }
 
       // IST Helpers (fixed UTC+05:30; India observes no DST)
@@ -1241,25 +1267,38 @@
         const shown = groupFilter === "All" ? all : all.filter(p => (p.group || "Family") === groupFilter);
         const list = document.getElementById("pilgrimList");
         if (!shown.length) {
-          list.innerHTML = `<div class="empty-state">No pilgrims added yet. Add family or group members above (do not enter Aadhaar or passport numbers).</div>`;
+          list.innerHTML = `<div class="empty-state">No pilgrims added yet. Add family or group members above. Optional Aadhaar / ID numbers stay in RAM only.</div>`;
           return;
         }
         list.innerHTML = shown.map(p => {
           const miss = missingFor(p);
+          const ramId = sessionIdNumbers.get(p.id) || "";
+          const idBadge = ramId ? ` • ID (RAM): ${esc(maskIdValue(ramId))}` : "";
           return `
             <div class="list-row ${miss.length ? "" : "done"}">
               <input type="checkbox" data-psel="${esc(p.id)}" ${p.selected !== false ? "checked" : ""} aria-label="Select ${esc(p.name)}" style="width:18px;height:18px;accent-color:var(--primary);cursor:pointer;" />
               <div class="list-body">
                 <div class="list-title">${esc(p.name || "(Unnamed)")} <span class="muted">• Age ${esc(p.age || "?")} • ${esc(p.gender)}</span></div>
-                <div class="list-sub">Group: ${esc(p.group || "Family")} • Offline ID: ${esc(p.idTypeLabel || "Aadhaar")}</div>
+                <div class="list-sub">Group: ${esc(p.group || "Family")} • ID Type: ${esc(p.idTypeLabel || "Aadhaar")}${idBadge}</div>
               </div>
               <span class="pill ${miss.length ? "pill-warn" : "pill-ok"}">${miss.length ? `Missing: ${esc(miss.join(", "))}` : "READY ✓"}</span>
+              ${ramId ? `<button class="btn btn-gold btn-sm" type="button" data-pcopyid="${esc(p.id)}">Copy ID</button>` : ""}
               <button class="btn btn-subtle btn-sm" type="button" data-pedit="${esc(p.id)}">Edit</button>
               <button class="btn btn-err btn-sm" type="button" data-pdel="${esc(p.id)}">Delete</button>
             </div>
           `;
         }).join("");
 
+        list.querySelectorAll("[data-pcopyid]").forEach(btn => btn.addEventListener("click", async () => {
+          const raw = sessionIdNumbers.get(btn.dataset.pcopyid) || "";
+          if (!raw) return;
+          try {
+            await navigator.clipboard.writeText(raw.replace(/\s+/g, ""));
+            toast("ID copied to clipboard (RAM only — paste manually on ttdevasthanams.ap.gov.in).", "ok");
+          } catch {
+            toast("Could not access clipboard. Click Edit → Show to copy manually.", "warn");
+          }
+        }));
         list.querySelectorAll("[data-psel]").forEach(cb => cb.addEventListener("change", () => {
           const item = state.pilgrims.find(x => x.id === cb.dataset.psel);
           if (item) { item.selected = cb.checked; saveState(); renderPilgrims(); }
@@ -1276,10 +1315,12 @@
           document.getElementById("pGroup").value = p.group || "Family";
           document.getElementById("pGender").value = p.gender || GENDER_OPTS[0];
           document.getElementById("pIdType").value = p.idTypeLabel || ID_TYPE_LABELS[0];
+          document.getElementById("pIdNum").value = sessionIdNumbers.get(p.id) || "";
           document.getElementById("pIdReady").checked = Boolean(p.idReadyOffline);
         }));
         list.querySelectorAll("[data-pdel]").forEach(btn => btn.addEventListener("click", () => {
           if (!confirm("Delete this pilgrim profile?")) return;
+          sessionIdNumbers.delete(btn.dataset.pdel);
           state.pilgrims = state.pilgrims.filter(x => x.id !== btn.dataset.pdel);
           if (editingPilgrimId === btn.dataset.pdel) resetPilgrimForm();
           saveState(); renderPilgrims(); toast("Pilgrim removed.", "info");
@@ -1296,6 +1337,10 @@
         document.getElementById("pGroup").value = "Family";
         document.getElementById("pGender").value = GENDER_OPTS[0];
         document.getElementById("pIdType").value = ID_TYPE_LABELS[0];
+        const idEl = document.getElementById("pIdNum");
+        idEl.value = "";
+        idEl.type = "password";
+        document.getElementById("toggleIdVisBtn").textContent = "Show";
         document.getElementById("pIdReady").checked = false;
       }
 
@@ -1476,30 +1521,65 @@
       });
 
       // Pilgrim Manager actions
+      document.getElementById("toggleIdVisBtn").addEventListener("click", () => {
+        const el = document.getElementById("pIdNum");
+        const showing = el.type === "text";
+        el.type = showing ? "password" : "text";
+        document.getElementById("toggleIdVisBtn").textContent = showing ? "Show" : "Hide";
+      });
+      document.getElementById("clearSessionIdsBtn").addEventListener("click", () => {
+        sessionIdNumbers.clear();
+        document.getElementById("pIdNum").value = "";
+        renderPilgrims();
+        toast("Cleared all session-RAM ID numbers.", "info");
+      });
       document.getElementById("pSaveBtn").addEventListener("click", () => {
         const name = document.getElementById("pName").value.trim();
         const age = document.getElementById("pAge").value.trim();
         const group = document.getElementById("pGroup").value.trim() || "Family";
+        const idType = document.getElementById("pIdType").value;
+        const idNumRaw = document.getElementById("pIdNum").value.trim();
         if (!name) { toast("Enter the pilgrim's full name.", "err"); return; }
         for (const [lbl, v] of [["name", name], ["group", group]]) {
           const [ok, msg] = checkNoSensitive(v);
           if (!ok) { toast(`Blocked in ${lbl}: ${msg}`, "err"); return; }
         }
         if (age && (!/^\d+$/.test(age) || Number(age) < 1 || Number(age) > 120)) { toast("Age must be 1–120.", "err"); return; }
+
+        let idWarn = "";
+        if (idNumRaw) {
+          const compact = idNumRaw.replace(/[\s-]+/g, "");
+          if (idType === "Aadhaar") {
+            if (!/^\d{12}$/.test(compact) || compact[0] === "0" || compact[0] === "1") {
+              toast("Aadhaar must be 12 digits (cannot start with 0 or 1).", "err");
+              return;
+            }
+            if (!aadhaarChecksumOk(compact)) idWarn = " Note: checksum looks off — double-check digits offline.";
+          } else if (compact.length < 5 || compact.length > 20) {
+            toast("Enter a valid ID number (5–20 characters) or leave blank.", "err");
+            return;
+          }
+        }
+
+        const pid = editingPilgrimId || `p_${Date.now().toString(36)}`;
         const rec = {
-          id: editingPilgrimId || `p_${Date.now().toString(36)}`,
+          id: pid,
           name, age,
           gender: document.getElementById("pGender").value,
           group,
-          idTypeLabel: document.getElementById("pIdType").value,
-          idReadyOffline: document.getElementById("pIdReady").checked,
+          idTypeLabel: idType,
+          idReadyOffline: document.getElementById("pIdReady").checked || Boolean(idNumRaw),
           selected: true
         };
+        if (idNumRaw) sessionIdNumbers.set(pid, idNumRaw.replace(/\s+/g, ""));
+        else sessionIdNumbers.delete(pid);
+
         if (editingPilgrimId) {
           const idx = state.pilgrims.findIndex(x => x.id === editingPilgrimId);
           if (idx >= 0) { rec.selected = state.pilgrims[idx].selected !== false; state.pilgrims[idx] = rec; }
         } else state.pilgrims.push(rec);
-        saveState(); resetPilgrimForm(); renderPilgrims(); toast("Pilgrim saved locally (no ID numbers).", "ok");
+        saveState(); resetPilgrimForm(); renderPilgrims();
+        toast((idNumRaw ? "Pilgrim saved; ID kept in RAM only (cleared on refresh)." : "Pilgrim saved locally.") + idWarn, idWarn ? "warn" : "ok");
       });
       document.getElementById("pCancelBtn").addEventListener("click", resetPilgrimForm);
 

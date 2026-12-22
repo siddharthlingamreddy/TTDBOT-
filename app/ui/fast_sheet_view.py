@@ -36,6 +36,9 @@ class PilgrimManagerView(ctk.CTkScrollableFrame):
         self.on_feedback = on_feedback
         self._editing_id: str | None = None
         self._group_filter = "All"
+        # Strictly in-memory RAM only — NEVER persisted to SQLite, JSON, prep sheet, or logs.
+        self._session_ids: dict[str, str] = {}
+        self._id_visible = False
 
         self.grid_columnconfigure(0, weight=1)
         self._build_header()
@@ -108,16 +111,32 @@ class PilgrimManagerView(ctk.CTkScrollableFrame):
             dropdown_hover_color=COLORS["neutral_bg"], height=36, corner_radius=8,
         ).grid(row=2, column=1, sticky="ew", padx=10, pady=(0, 10))
 
+        id_box = ctk.CTkFrame(card, fg_color="transparent")
+        id_box.grid(row=2, column=2, sticky="ew", padx=(10, 18), pady=(0, 10))
+        id_box.grid_columnconfigure(0, weight=1)
+        self.id_num_entry = ctk.CTkEntry(
+            id_box, placeholder_text="Aadhaar / ID # (RAM only)", show="•",
+            font=font(12, "normal"), fg_color=COLORS["bg_input"], text_color=COLORS["text_main"],
+            border_color=COLORS["border_strong"], height=36, corner_radius=8,
+        )
+        self.id_num_entry.grid(row=0, column=0, sticky="ew", padx=(0, 6))
+        self.toggle_id_btn = ctk.CTkButton(
+            id_box, text="Show", font=font(11, "bold"), fg_color=COLORS["neutral_bg"],
+            hover_color=COLORS["border"], text_color=COLORS["text_main"], height=36, width=54,
+            corner_radius=8, command=self._toggle_id_visibility,
+        )
+        self.toggle_id_btn.grid(row=0, column=1)
+
         self.id_ready_var = ctk.BooleanVar(value=False)
         ctk.CTkCheckBox(
-            card, text="Original photo ID ready offline (no number stored)",
+            card, text="Original photo ID ready offline (number held in RAM only — never saved to disk)",
             variable=self.id_ready_var, font=font(11, "bold"),
             text_color=COLORS["text_main"], fg_color=COLORS["success_bar"],
             hover_color=COLORS["primary"],
-        ).grid(row=2, column=2, sticky="w", padx=10, pady=(0, 10))
+        ).grid(row=3, column=0, columnspan=3, sticky="w", padx=18, pady=(0, 10))
 
         brow = ctk.CTkFrame(card, fg_color="transparent")
-        brow.grid(row=3, column=0, columnspan=3, sticky="w", padx=18, pady=(2, 16))
+        brow.grid(row=4, column=0, columnspan=3, sticky="w", padx=18, pady=(2, 16))
         self.save_btn = ctk.CTkButton(
             brow, text="Add Pilgrim", font=font(12, "bold"),
             fg_color=COLORS["primary"], hover_color=COLORS["primary_hover"],
@@ -125,6 +144,12 @@ class PilgrimManagerView(ctk.CTkScrollableFrame):
             command=self._save_pilgrim,
         )
         self.save_btn.pack(side="left", padx=(0, 8))
+        ctk.CTkButton(
+            brow, text="Clear Session IDs (RAM)", font=font(12, "bold"),
+            fg_color=COLORS["danger_bg"], hover_color=COLORS["border"],
+            text_color=COLORS["danger_text"], corner_radius=8, height=34, width=168,
+            command=self._clear_session_ids,
+        ).pack(side="left", padx=(0, 8))
         self.cancel_btn = ctk.CTkButton(
             brow, text="Cancel Edit", font=font(12, "normal"),
             fg_color=COLORS["neutral_bg"], hover_color=COLORS["border"],
@@ -174,7 +199,30 @@ class PilgrimManagerView(ctk.CTkScrollableFrame):
         self.group_entry.insert(0, "Family")
         self.gender_var.set(GENDER_OPTIONS[0])
         self.id_type_var.set(ID_PROOF_TYPE_LABELS[0])
+        self.id_num_entry.delete(0, "end")
+        self._id_visible = False
+        self.id_num_entry.configure(show="•")
+        self.toggle_id_btn.configure(text="Show")
         self.id_ready_var.set(False)
+
+    def _toggle_id_visibility(self) -> None:
+        self._id_visible = not self._id_visible
+        self.id_num_entry.configure(show="" if self._id_visible else "•")
+        self.toggle_id_btn.configure(text="Hide" if self._id_visible else "Show")
+
+    def _clear_session_ids(self) -> None:
+        self._session_ids.clear()
+        self.id_num_entry.delete(0, "end")
+        self.refresh_list()
+        self.on_feedback("Cleared all session-RAM ID numbers.", "info")
+
+    def _copy_session_id(self, pilgrim_id: str) -> None:
+        val = self._session_ids.get(pilgrim_id, "")
+        if not val:
+            return
+        self.clipboard_clear()
+        self.clipboard_append(val.replace(" ", ""))
+        self.on_feedback("ID copied to clipboard (RAM only — paste manually on ttdevasthanams.ap.gov.in).", "success")
 
     def _save_pilgrim(self) -> None:
         name = self.name_entry.get().strip()
@@ -192,15 +240,27 @@ class PilgrimManagerView(ctk.CTkScrollableFrame):
             self.on_feedback("Age must be a whole number (1–120).", "error")
             return
 
+        id_num_raw = self.id_num_entry.get().strip()
+        id_type = self.id_type_var.get()
+        if id_num_raw:
+            compact = id_num_raw.replace(" ", "").replace("-", "")
+            if id_type == "Aadhaar" and (not compact.isdigit() or len(compact) != 12 or compact[0] in {"0", "1"}):
+                self.on_feedback("Aadhaar must be 12 digits (cannot start with 0 or 1).", "error")
+                return
+            if id_type != "Aadhaar" and not 5 <= len(compact) <= 20:
+                self.on_feedback("Enter a valid ID number (5–20 characters) or leave blank.", "error")
+                return
+
         items = self.db.get_pilgrims()
+        pid = self._editing_id or f"p_{uuid.uuid4().hex[:8]}"
         record: dict[str, Any] = {
-            "id": self._editing_id or f"p_{uuid.uuid4().hex[:8]}",
+            "id": pid,
             "name": name,
             "age": age,
             "gender": self.gender_var.get(),
             "group": group,
-            "id_type_label": self.id_type_var.get(),
-            "id_ready_offline": bool(self.id_ready_var.get()),
+            "id_type_label": id_type,
+            "id_ready_offline": bool(self.id_ready_var.get()) or bool(id_num_raw),
             "selected": True,
         }
         if self._editing_id:
@@ -216,10 +276,17 @@ class PilgrimManagerView(ctk.CTkScrollableFrame):
         if not ok:
             self.on_feedback(msg, "error")
             return
+        if id_num_raw:
+            self._session_ids[pid] = id_num_raw.replace(" ", "")
+        else:
+            self._session_ids.pop(pid, None)
         self._reset_form()
         self.refresh_list()
         self.on_changed()
-        self.on_feedback(msg, "success")
+        self.on_feedback(
+            "Pilgrim saved; ID held in RAM only (clears on app close)." if id_num_raw else msg,
+            "success",
+        )
 
     def _edit_pilgrim(self, pilgrim_id: str) -> None:
         for p in self.db.get_pilgrims():
@@ -236,12 +303,15 @@ class PilgrimManagerView(ctk.CTkScrollableFrame):
                 self.group_entry.insert(0, str(p["group"]))
                 self.gender_var.set(p["gender"] if p["gender"] in GENDER_OPTIONS else GENDER_OPTIONS[0])
                 self.id_type_var.set(p["id_type_label"] if p["id_type_label"] in ID_PROOF_TYPE_LABELS else ID_PROOF_TYPE_LABELS[0])
+                self.id_num_entry.delete(0, "end")
+                self.id_num_entry.insert(0, self._session_ids.get(pilgrim_id, ""))
                 self.id_ready_var.set(bool(p.get("id_ready_offline", False)))
                 return
 
     def _delete_pilgrim(self, pilgrim_id: str) -> None:
         if not messagebox.askyesno("Delete Pilgrim", "Remove this pilgrim profile from your local list?"):
             return
+        self._session_ids.pop(pilgrim_id, None)
         items = [p for p in self.db.get_pilgrims() if p["id"] != pilgrim_id]
         self.db.save_pilgrims(items)
         if self._editing_id == pilgrim_id:
@@ -315,7 +385,9 @@ class PilgrimManagerView(ctk.CTkScrollableFrame):
                 command=lambda i=pid, v=sel_var: self._toggle_selected(i, v.get()),
             ).grid(row=0, column=0, padx=(12, 4), pady=10)
 
-            info = f"{p['name'] or '(Unnamed)'}  •  Age {p['age'] or '?'}  •  {p['gender']}  •  [{p['group']}]  •  {p['id_type_label']}"
+            ram_id = self._session_ids.get(pid, "")
+            masked = f"  •  ID (RAM): •••• {ram_id[-4:]}" if len(ram_id) >= 4 else ("  •  ID (RAM): ••••" if ram_id else "")
+            info = f"{p['name'] or '(Unnamed)'}  •  Age {p['age'] or '?'}  •  {p['gender']}  •  [{p['group']}]  •  {p['id_type_label']}{masked}"
             ctk.CTkLabel(row, text=info, font=font(12, "bold"), text_color=COLORS["text_main"], anchor="w").grid(row=0, column=1, sticky="w", padx=4, pady=10)
 
             badge_text = " READY ✓ " if not missing else f" Missing: {', '.join(missing)} "
@@ -326,17 +398,26 @@ class PilgrimManagerView(ctk.CTkScrollableFrame):
                 corner_radius=6, height=22,
             ).grid(row=0, column=2, padx=6, pady=10)
 
+            col = 3
+            if ram_id:
+                ctk.CTkButton(
+                    row, text="Copy ID", font=font(11, "bold"), fg_color=COLORS["gold"],
+                    hover_color=COLORS["gold_hover"], text_color=COLORS["text_on_gold"], height=28, width=68,
+                    corner_radius=7, command=lambda i=pid: self._copy_session_id(i),
+                ).grid(row=0, column=col, padx=3, pady=10)
+                col += 1
+
             ctk.CTkButton(
                 row, text="Edit", font=font(11, "bold"), fg_color=COLORS["neutral_bg"],
                 hover_color=COLORS["border"], text_color=COLORS["text_main"], height=28, width=54,
                 corner_radius=7, command=lambda i=pid: self._edit_pilgrim(i),
-            ).grid(row=0, column=3, padx=3, pady=10)
+            ).grid(row=0, column=col, padx=3, pady=10)
 
             ctk.CTkButton(
                 row, text="Delete", font=font(11, "bold"), fg_color=COLORS["danger_bg"],
                 hover_color=COLORS["border"], text_color=COLORS["danger_text"], height=28, width=62,
                 corner_radius=7, command=lambda i=pid: self._delete_pilgrim(i),
-            ).grid(row=0, column=4, padx=(3, 12), pady=10)
+            ).grid(row=0, column=col + 1, padx=(3, 12), pady=10)
 
     def _validate_all(self) -> None:
         errors, warnings = validate_pilgrim_list(self.db.get_pilgrims())
