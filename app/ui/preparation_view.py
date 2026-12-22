@@ -40,6 +40,7 @@ class PreparationView(ctk.CTkScrollableFrame):
         self._build_header()
         self._build_privacy_banner()
         self._build_form()
+        self._build_ranked_dates_card()
         self.load_values()
 
     def _build_header(self) -> None:
@@ -270,6 +271,104 @@ class PreparationView(ctk.CTkScrollableFrame):
         )
         self.updated_label.pack(side="right")
 
+    def _build_ranked_dates_card(self) -> None:
+        card = ctk.CTkFrame(
+            self,
+            fg_color=COLORS["bg_card"],
+            corner_radius=14,
+            border_width=1,
+            border_color=COLORS["border"],
+        )
+        card.grid(row=3, column=0, sticky="ew", padx=4, pady=(0, 14))
+        card.grid_columnconfigure(1, weight=1)
+        card.grid_columnconfigure(2, weight=2)
+
+        ctk.CTkLabel(
+            card,
+            text=f"Ranked Preferred Dates — {TARGET_MONTH}",
+            font=font(15, "bold"),
+            text_color=COLORS["text_main"],
+        ).grid(row=0, column=0, columnspan=3, sticky="w", padx=20, pady=(16, 4))
+
+        ctk.CTkLabel(
+            card,
+            text="Displayed prominently on your Dashboard so you can switch immediately if #1 fills up.",
+            font=font(12, "normal"),
+            text_color=COLORS["text_muted"],
+        ).grid(row=1, column=0, columnspan=3, sticky="w", padx=20, pady=(0, 10))
+
+        self._ranked_widgets: list[tuple[ctk.CTkEntry, ctk.StringVar]] = []
+        labels = ["#1 Primary", "#2 Backup", "#3 Backup", "#4 Backup"]
+        for idx, lbl in enumerate(labels):
+            r = idx + 2
+            ctk.CTkLabel(
+                card,
+                text=f"  {lbl}  ",
+                font=font(11, "bold"),
+                text_color=COLORS["gold_soft_text"] if idx == 0 else COLORS["neutral_text"],
+                fg_color=COLORS["gold_soft_bg"] if idx == 0 else COLORS["neutral_bg"],
+                corner_radius=8,
+                width=94,
+                height=34,
+            ).grid(row=r, column=0, sticky="w", padx=(20, 8), pady=4)
+
+            de = ctk.CTkEntry(
+                card,
+                placeholder_text="YYYY-MM-DD",
+                font=font(12, "normal"),
+                fg_color=COLORS["bg_input"],
+                text_color=COLORS["text_main"],
+                border_color=COLORS["border_strong"],
+                height=34,
+                corner_radius=8,
+            )
+            de.grid(row=r, column=1, sticky="ew", padx=6, pady=4)
+
+            sv = ctk.StringVar(value=TIME_SLOT_OPTIONS[0])
+            ctk.CTkOptionMenu(
+                card,
+                variable=sv,
+                values=TIME_SLOT_OPTIONS,
+                font=font(12, "normal"),
+                dropdown_font=font(12, "normal"),
+                fg_color=COLORS["bg_card_alt"],
+                button_color=COLORS["primary"],
+                button_hover_color=COLORS["primary_hover"],
+                text_color=COLORS["text_main"],
+                dropdown_fg_color=COLORS["bg_card"],
+                dropdown_text_color=COLORS["text_main"],
+                dropdown_hover_color=COLORS["neutral_bg"],
+                corner_radius=8,
+                height=34,
+            ).grid(row=r, column=2, sticky="ew", padx=(6, 20), pady=4)
+
+            self._ranked_widgets.append((de, sv))
+
+        ctk.CTkButton(
+            card,
+            text="Save Preferred Dates",
+            font=font(13, "bold"),
+            fg_color=COLORS["primary"],
+            hover_color=COLORS["primary_hover"],
+            text_color=COLORS["text_on_dark"],
+            corner_radius=10,
+            height=38,
+            width=190,
+            command=self._save_ranked_dates,
+        ).grid(row=6, column=0, columnspan=2, sticky="w", padx=20, pady=(10, 18))
+
+    def _save_ranked_dates(self) -> None:
+        entries = [
+            {"date": de.get().strip(), "slot": sv.get()}
+            for de, sv in self._ranked_widgets
+        ]
+        ok, msg = self.db.save_ranked_dates(entries)
+        if not ok:
+            self.on_feedback(msg, "error")
+            return
+        self.on_saved()
+        self.on_feedback(msg, "success")
+
     def _add_field_label(self, parent: ctk.CTkBaseClass, text: str, row: int, col: int) -> None:
         ctk.CTkLabel(
             parent,
@@ -331,6 +430,13 @@ class PreparationView(ctk.CTkScrollableFrame):
 
         updated = prep.get("updated_at", "")
         self.updated_label.configure(text=f"Last saved: {updated}" if updated else "")
+
+        ranked = self.db.get_ranked_dates()
+        for idx, (de, sv) in enumerate(self._ranked_widgets):
+            de.delete(0, "end")
+            de.insert(0, ranked[idx].get("date", ""))
+            slot_r = ranked[idx].get("slot", TIME_SLOT_OPTIONS[0])
+            sv.set(slot_r if slot_r in TIME_SLOT_OPTIONS else TIME_SLOT_OPTIONS[0])
 
     def _save(self) -> None:
         start_s = self.start_date_entry.get().strip()

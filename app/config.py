@@ -42,6 +42,14 @@ BOOKING_STATUS_OPTIONS = [
     "Slot Unavailable / Retrying",
 ]
 
+BOOKING_TIMELINE_STEPS = [
+    ("Preparing Details", "Prepare"),
+    ("Waiting for Quota Release", "Waiting"),
+    ("Portal Opened (Manual Check)", "Portal Open"),
+    ("In Official Queue", "In Queue"),
+    ("Booked (Confirmed Manually)", "Booked"),
+]
+
 TIME_SLOT_OPTIONS = [
     "Any Available Slot",
     "Early Morning (05:00 – 09:00)",
@@ -80,6 +88,7 @@ DEFAULT_SETTINGS: dict[str, str] = {
     "release_verified": "0",
     "release_source_note": DEFAULT_RELEASE_SOURCE_NOTE,
     "booking_status": "Preparing Details",
+    "status_history_json": "[]",
     "notifications_enabled": "1",
     "in_app_alerts_enabled": "1",
     "sound_alerts_enabled": "1",
@@ -108,8 +117,32 @@ DEFAULT_RANKED_DATES: list[dict[str, str]] = [
 ]
 
 GENDER_OPTIONS = ["Male", "Female", "Transgender"]
-ID_TYPE_OPTIONS = ["Aadhaar", "Passport", "Voter ID", "Other Photo ID"]
 GROUP_TEMPLATE_NAMES = ["Group 1", "Group 2", "Group 3"]
+
+# Strict allowlist of non-sensitive setting keys permitted in JSON sync/export.
+SAFE_SYNC_SETTING_KEYS = frozenset(
+    {
+        "release_date",
+        "release_time",
+        "release_verified",
+        "release_source_note",
+        "booking_status",
+        "notifications_enabled",
+        "in_app_alerts_enabled",
+        "sound_alerts_enabled",
+        "notify_release_24h",
+        "notify_release_6h",
+        "notify_release_1h",
+        "notify_release_15m",
+        "notify_release_5m",
+        "notify_release_0m",
+        "notify_status_updates",
+        "quiet_hours_enabled",
+        "quiet_hours_start",
+        "quiet_hours_end",
+        "appearance_mode",
+    }
+)
 
 # Non-sensitive preparation checklist: reminds users what to keep ready offline,
 # without ever asking them to type credentials, OTPs, Aadhaar, or payment numbers here.

@@ -27,13 +27,16 @@ def now_ist() -> datetime:
 
 
 def parse_release_datetime(date_str: str, time_str: str) -> datetime | None:
-    """Parse YYYY-MM-DD and HH:MM strings as an IST-aware datetime."""
+    """Parse YYYY-MM-DD and HH:MM (or HH:MM:SS) strings as an IST-aware datetime."""
     d_str = (date_str or "").strip()
     t_str = (time_str or "").strip()
     if not d_str:
         return None
     if not t_str:
         t_str = "10:00"
+    # Accept HH:MM:SS gracefully by normalizing to HH:MM
+    if len(t_str) >= 5 and t_str[2] == ":":
+        t_str = t_str[:5]
     try:
         dt = datetime.strptime(f"{d_str} {t_str}", "%Y-%m-%d %H:%M")
         return dt.replace(tzinfo=IST)
@@ -54,10 +57,12 @@ def validate_date_str(date_str: str) -> bool:
 
 
 def validate_time_str(time_str: str) -> bool:
-    """Validate HH:MM 24-hour time string."""
+    """Validate HH:MM (or HH:MM:SS) 24-hour time string."""
     s = (time_str or "").strip()
     if not s:
         return False
+    if len(s) == 8 and s[2] == ":" and s[5] == ":":
+        s = s[:5]
     try:
         datetime.strptime(s, "%H:%M")
         return True
@@ -261,3 +266,70 @@ class ReminderEvaluator:
             )
         )
         return due
+
+
+@dataclass(frozen=True)
+class NextReminderInfo:
+    active: bool
+    summary: str
+    detail: str
+
+
+def get_next_scheduled_reminder(
+    db: Database,
+    now_dt: datetime | None = None,
+) -> NextReminderInfo:
+    """Return a user-friendly preview of the next upcoming desktop reminder."""
+    if not db.get_bool("notifications_enabled", True):
+        return NextReminderInfo(
+            active=False,
+            summary="Reminders paused",
+            detail="Enable Windows desktop notifications in Reminders & Schedule.",
+        )
+
+    target = parse_release_datetime(
+        db.get_setting("release_date", ""),
+        db.get_setting("release_time", ""),
+    )
+    if target is None:
+        return NextReminderInfo(
+            active=False,
+            summary="No target date set",
+            detail="Set a release date & time (IST) to schedule alerts.",
+        )
+
+    current = (now_dt or now_ist()).astimezone(IST)
+    target_key = target.isoformat(timespec="minutes")
+    fired = db.get_fired_reminders(target_key)
+
+    candidates: list[tuple[datetime, str]] = []
+    for key, label, mins_before in REMINDER_OFFSETS:
+        if not db.get_bool(f"notify_release_{key}", True) or key in fired:
+            continue
+        fire_at = target - timedelta(minutes=mins_before)
+        if fire_at > current:
+            candidates.append((fire_at, label))
+
+    if not candidates:
+        return NextReminderInfo(
+            active=False,
+            summary="No upcoming alerts left",
+            detail=f"Target: {target.strftime('%d %b %Y, %I:%M %p IST')}",
+        )
+
+    candidates.sort(key=lambda item: item[0])
+    next_dt, next_label = candidates[0]
+    quiet_note = ""
+    if db.get_bool("quiet_hours_enabled", False):
+        if is_in_quiet_hours(
+            next_dt,
+            db.get_setting("quiet_hours_start", "23:00"),
+            db.get_setting("quiet_hours_end", "06:30"),
+        ):
+            quiet_note = " (suppressed by quiet hours)"
+
+    return NextReminderInfo(
+        active=True,
+        summary=f"Next alert: {next_label}",
+        detail=f"{next_dt.strftime('%d %b %Y, %I:%M %p IST')}{quiet_note}",
+    )

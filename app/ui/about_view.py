@@ -52,10 +52,11 @@ class AboutView(ctk.CTkScrollableFrame):
             row=1,
             title="Built-In Safety & Compliance Commitments",
             body=(
+                "✓ Focused strictly on March 2027 ₹300 Special Entry Darshan.\n"
                 "✓ Uses only official, permitted TTD portals (ttdevasthanams.ap.gov.in and tirumala.org).\n"
+                "✓ Does NOT collect or store Aadhaar, passport numbers, passwords, OTPs, or payment details.\n"
+                "✓ Does NOT automate copy-paste queues, booking submissions, or protected TTD interactions.\n"
                 "✓ Does NOT bypass CAPTCHA, OTP, virtual queues, rate limits, or anti-bot protections.\n"
-                "✓ Does NOT automate restricted booking submissions or ticket purchases.\n"
-                "✓ Leaves identity verification, OTP entry, final submission, and payment strictly to you.\n"
                 "✓ Does NOT fabricate ticket availability or claim unverified release dates are official."
             ),
             accent_color=COLORS["success_bar"],

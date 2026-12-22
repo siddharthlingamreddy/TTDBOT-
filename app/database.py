@@ -344,6 +344,45 @@ class Database:
                 (now,),
             )
 
+    def mark_all_checklist(self, completed: bool) -> None:
+        now = _utc_now_iso()
+        with self._connect() as conn:
+            conn.execute(
+                "UPDATE checklist_items SET completed = ?, updated_at = ?",
+                (1 if completed else 0, now),
+            )
+
+    def get_status_history(self, limit: int = 10) -> list[dict[str, str]]:
+        """Return recent manual booking status transitions (newest first)."""
+        raw = self.get_setting("status_history_json", "[]")
+        try:
+            items = json.loads(raw)
+            if isinstance(items, list):
+                cleaned = [
+                    {
+                        "status": str(item.get("status", "")),
+                        "timestamp": str(item.get("timestamp", "")),
+                    }
+                    for item in items
+                    if isinstance(item, dict) and item.get("status")
+                ]
+                return cleaned[:limit]
+        except json.JSONDecodeError:
+            pass
+        return []
+
+    def record_status_update(self, new_status: str, timestamp_str: str | None = None) -> None:
+        """Persist booking_status and append a manual history entry (newest first)."""
+        ts = timestamp_str or datetime.now().astimezone().strftime("%d %b %Y, %I:%M %p IST")
+        history = self.get_status_history(limit=25)
+        history.insert(0, {"status": new_status, "timestamp": ts})
+        self.set_settings(
+            {
+                "booking_status": new_status,
+                "status_history_json": json.dumps(history[:25]),
+            }
+        )
+
     def get_checklist_progress(self) -> tuple[int, int, int, int]:
         """Return (completed_all, total_all, completed_required, total_required)."""
         items = self.get_checklist()

@@ -12,7 +12,7 @@ from app.services import open_official_portal
 from app.ui.about_view import AboutView
 from app.ui.checklist_view import ChecklistView
 from app.ui.dashboard_view import DashboardView
-from app.ui.fast_sheet_view import FastSheetView
+from app.ui.fast_sheet_view import PilgrimSheetView
 from app.ui.preparation_view import PreparationView
 from app.ui.reminders_view import RemindersView
 from app.ui.theme import COLORS, font
@@ -20,10 +20,10 @@ from app.ui.theme import COLORS, font
 
 NAV_ITEMS = [
     ("dashboard", "🏠  Dashboard"),
-    ("fast_sheet", "⚡  Fast Copy Sheet"),
-    ("preparation", "🧳  Preparation"),
+    ("pilgrim_sheet", "👥  Pilgrim Sheet"),
+    ("preparation", "🧳  Preparation & Dates"),
     ("checklist", "☑  Checklist"),
-    ("reminders", "🔔  Reminders & Schedule"),
+    ("reminders", "🔔  Reminders & Sync"),
     ("about", "🛡  Privacy & Official Links"),
 ]
 
@@ -69,8 +69,6 @@ class TTDAssistantApp(ctk.CTk):
         self._build_main_shell()
         self._build_mini_bar()
         self._build_views()
-        self.bind("<Control-Shift-C>", lambda _e: self._hotkey_copy_next())
-        self.bind("<Control-Shift-c>", lambda _e: self._hotkey_copy_next())
 
         self.navigate("dashboard")
         self._start_timers()
@@ -221,7 +219,7 @@ class TTDAssistantApp(ctk.CTk):
 
         ctk.CTkLabel(
             sidebar,
-            text="🔒 No passwords, OTPs, Aadhaar\nor payment info stored locally.",
+            text="🔒 No Aadhaar, passport, OTP,\npassword or payment stored.",
             font=font(10, "normal"),
             text_color=COLORS["text_on_maroon"],
             justify="center",
@@ -270,7 +268,7 @@ class TTDAssistantApp(ctk.CTk):
         self.view_host.grid_rowconfigure(0, weight=1)
 
     def _build_mini_bar(self) -> None:
-        """Compact always-on-top floating helper strip for side-by-side manual booking."""
+        """Compact always-on-top countdown & #1 preferred date reference strip."""
         self.mini_bar = ctk.CTkFrame(
             self,
             fg_color=COLORS["bg_sidebar"],
@@ -282,47 +280,26 @@ class TTDAssistantApp(ctk.CTk):
             font=font(18, "bold"),
             text_color=COLORS["gold"],
         )
-        self.mini_countdown_lbl.pack(side="left", padx=(14, 12), pady=12)
+        self.mini_countdown_lbl.pack(side="left", padx=(14, 14), pady=12)
 
-        self.mini_copy_btn = ctk.CTkButton(
+        self.mini_date_lbl = ctk.CTkLabel(
             self.mini_bar,
-            text="Copy Next  ▸",
+            text="#1: --",
             font=font(12, "bold"),
+            text_color=COLORS["text_on_maroon"],
+        )
+        self.mini_date_lbl.pack(side="left", padx=(0, 12), pady=12)
+
+        ctk.CTkButton(
+            self.mini_bar,
+            text="Open TTD Portal ↗",
+            font=font(11, "bold"),
             fg_color=COLORS["gold"],
             hover_color=COLORS["gold_hover"],
             text_color=COLORS["text_on_gold"],
             corner_radius=8,
-            height=36,
-            width=190,
-            command=self._mini_copy_next,
-        )
-        self.mini_copy_btn.pack(side="left", padx=(0, 8), pady=10)
-
-        ctk.CTkButton(
-            self.mini_bar,
-            text="↺",
-            font=font(13, "bold"),
-            fg_color=COLORS["bg_hero_tile"],
-            hover_color=COLORS["nav_active"],
-            text_color=COLORS["text_on_dark"],
-            corner_radius=8,
-            height=36,
-            width=36,
-            command=self._mini_reset_queue,
-        ).pack(side="left", padx=(0, 8), pady=10)
-
-        ctk.CTkButton(
-            self.mini_bar,
-            text="Portal ↗",
-            font=font(11, "bold"),
-            fg_color=COLORS["bg_hero_tile"],
-            hover_color=COLORS["nav_active"],
-            text_color=COLORS["text_on_dark"],
-            border_width=1,
-            border_color=COLORS["gold"],
-            corner_radius=8,
-            height=36,
-            width=76,
+            height=34,
+            width=142,
             command=lambda: open_official_portal(),
         ).pack(side="left", padx=(0, 8), pady=10)
 
@@ -334,7 +311,7 @@ class TTDAssistantApp(ctk.CTk):
             hover_color=COLORS["primary_hover"],
             text_color=COLORS["text_on_dark"],
             corner_radius=8,
-            height=36,
+            height=34,
             width=74,
             command=lambda: self.set_mini_mode(False),
         ).pack(side="right", padx=(0, 12), pady=10)
@@ -344,16 +321,15 @@ class TTDAssistantApp(ctk.CTk):
             self.view_host,
             self.db,
             on_navigate=self.navigate,
-            on_start_booking=self.start_booking_mode,
             on_status_change=self._handle_booking_status_change,
             on_feedback=self.show_banner,
         )
-        self.fast_sheet_view = FastSheetView(
+        self.pilgrim_sheet_view = PilgrimSheetView(
             self.view_host,
             self.db,
             on_feedback=self.show_banner,
         )
-        self.fast_sheet_view.set_mini_mode_callback(lambda: self.set_mini_mode(True))
+        self.pilgrim_sheet_view.set_mini_mode_callback(lambda: self.set_mini_mode(True))
         self.preparation_view = PreparationView(
             self.view_host,
             self.db,
@@ -380,7 +356,7 @@ class TTDAssistantApp(ctk.CTk):
 
         self._views: dict[str, ctk.CTkBaseClass] = {
             "dashboard": self.dashboard_view,
-            "fast_sheet": self.fast_sheet_view,
+            "pilgrim_sheet": self.pilgrim_sheet_view,
             "preparation": self.preparation_view,
             "checklist": self.checklist_view,
             "reminders": self.reminders_view,
@@ -411,17 +387,23 @@ class TTDAssistantApp(ctk.CTk):
         if view_key == "dashboard":
             self.dashboard_view.refresh_data()
         elif view_key == "reminders":
-            self.reminders_view.refresh_log()
+            self.reminders_view.load_values()
+        elif view_key == "preparation":
+            self.preparation_view.load_values()
+        elif view_key == "checklist":
+            self.checklist_view.render_items()
 
     def _refresh_dashboard_only(self) -> None:
         self.dashboard_view.refresh_data()
+        self.preparation_view.load_values()
+        self.checklist_view.render_items()
 
     def _handle_booking_status_change(self, new_status: str) -> None:
         old_status = self.db.get_setting("booking_status", "")
         if new_status == old_status:
             return
-        self.db.set_setting("booking_status", new_status)
-        self.show_banner(f"Personal booking status updated to: {new_status}", "success")
+        self.db.record_status_update(new_status)
+        self.show_banner(f"Manual booking status updated to: {new_status}", "success")
         if self.db.get_bool("notify_status_updates", True):
             self.notifier.send(
                 "TTD Status Updated",
@@ -478,28 +460,6 @@ class TTDAssistantApp(ctk.CTk):
         self._tick_countdown()
         self._check_reminders()
 
-    def start_booking_mode(self) -> None:
-        """One-click prep: jump to Fast Copy Sheet, pin on top, and open official TTD portal."""
-        ok, msg = open_official_portal()
-        self.db.set_setting("booking_status", "Portal Opened (Manual Check)")
-        self.navigate("fast_sheet")
-        self.pin_var.set(True)
-        self._toggle_pin_on_top()
-        self.fast_sheet_view.refresh_queue_banner()
-        _, _, comp_req, total_req = self.db.get_checklist_progress()
-        if comp_req < total_req:
-            self.show_banner(
-                f"Booking Mode started! ({total_req - comp_req} required checklist item(s) still unchecked.) {msg}",
-                "warning",
-                auto_hide_ms=9000,
-            )
-        else:
-            self.show_banner(
-                f"Booking Mode ready — all required checklist items done! {msg}",
-                "success" if ok else "error",
-                auto_hide_ms=9000,
-            )
-
     def set_mini_mode(self, enabled: bool) -> None:
         if enabled == self._mini_mode:
             return
@@ -508,8 +468,8 @@ class TTDAssistantApp(ctk.CTk):
             self._normal_geometry = self.geometry()
             self.sidebar.grid_forget()
             self.main_shell.grid_forget()
-            self.minsize(560, 66)
-            self.geometry("600x66")
+            self.minsize(540, 62)
+            self.geometry("580x62")
             self.mini_bar.grid(row=0, column=0, columnspan=2, sticky="nsew")
             self._update_mini_bar()
             try:
@@ -526,19 +486,6 @@ class TTDAssistantApp(ctk.CTk):
                 self.attributes("-topmost", bool(self.pin_var.get()))
             except Exception:
                 pass
-            self.fast_sheet_view.refresh_queue_banner()
-
-    def _hotkey_copy_next(self) -> None:
-        self.fast_sheet_view.copy_next_in_queue()
-        self._update_mini_bar()
-
-    def _mini_copy_next(self) -> None:
-        self.fast_sheet_view.copy_next_in_queue()
-        self._update_mini_bar()
-
-    def _mini_reset_queue(self) -> None:
-        self.fast_sheet_view.reset_queue()
-        self._update_mini_bar()
 
     def _update_mini_bar(self) -> None:
         if not self._mini_mode:
@@ -557,8 +504,10 @@ class TTDAssistantApp(ctk.CTk):
             cd_text = "OPEN NOW"
         else:
             cd_text = "--:--:--"
+        ranked = self.db.get_ranked_dates()
+        d1 = ranked[0].get("date", "") if ranked else ""
         self.mini_countdown_lbl.configure(text=cd_text)
-        self.mini_copy_btn.configure(text=self.fast_sheet_view.get_next_queue_label())
+        self.mini_date_lbl.configure(text=f"#1: {d1 or 'Not set'}")
 
     def _tick_countdown(self) -> None:
         target = parse_release_datetime(
@@ -576,11 +525,13 @@ class TTDAssistantApp(ctk.CTk):
             self.db.mark_reminder_fired(reminder.target_key, reminder.offset_key)
             self.notifier.send(reminder.title, reminder.message)
             self.reminders_view.refresh_log()
+            self.reminders_view._refresh_next_alert_pill()
+            self.dashboard_view.refresh_data()
         self._reminder_job_id = self.after(30_000, self._check_reminders)
 
     def _on_close(self) -> None:
         try:
-            self.fast_sheet_view.wipe_memory_silent()
+            self.pilgrim_sheet_view.wipe_memory_silent()
         except Exception:
             pass
         for job_id in (self._tick_job_id, self._reminder_job_id, self._banner_clear_id):

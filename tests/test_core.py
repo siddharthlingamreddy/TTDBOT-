@@ -1,4 +1,4 @@
-"""Unit tests for core TTD Assistant logic (database, privacy guards, countdown, URLs)."""
+"""Comprehensive unit tests for TTD ₹300 Special Entry Darshan Assistant."""
 
 from __future__ import annotations
 
@@ -15,19 +15,20 @@ from app.scheduler import (
     IST,
     ReminderEvaluator,
     compute_countdown,
+    get_next_scheduled_reminder,
     is_in_quiet_hours,
     parse_release_datetime,
     validate_date_str,
     validate_time_str,
 )
 from app.services import (
-    build_copy_queue,
+    export_safe_config_dict,
+    generate_ics_calendar,
     get_authorized_availability_status,
+    import_safe_config_dict,
     is_allowed_official_url,
     open_official_portal,
-    validate_id_proof,
     validate_pilgrim_rows,
-    verhoeff_check,
 )
 
 
@@ -100,13 +101,28 @@ class TestDatabase(unittest.TestCase):
         ok, _ = self.db.save_preparation({"pilgrim_count": 10})
         self.assertFalse(ok)
 
-    def test_checklist_toggle_and_reset(self) -> None:
+    def test_checklist_toggle_mark_all_and_reset(self) -> None:
         items = self.db.get_checklist()
         first_id = items[0]["item_id"]
         self.db.set_checklist_completed(first_id, True)
         self.assertEqual(self.db.get_checklist_progress()[0], 1)
+
+        self.db.mark_all_checklist(True)
+        comp_all, total_all, comp_req, total_req = self.db.get_checklist_progress()
+        self.assertEqual(comp_all, total_all)
+        self.assertEqual(comp_req, total_req)
+
         self.db.reset_checklist()
         self.assertEqual(self.db.get_checklist_progress()[0], 0)
+
+    def test_status_timeline_history(self) -> None:
+        self.db.record_status_update("Waiting for Quota Release", "23 Dec 2026, 09:00 AM IST")
+        self.db.record_status_update("Portal Opened (Manual Check)", "24 Dec 2026, 09:45 AM IST")
+        self.assertEqual(self.db.get_setting("booking_status"), "Portal Opened (Manual Check)")
+        hist = self.db.get_status_history(limit=5)
+        self.assertEqual(len(hist), 2)
+        self.assertEqual(hist[0]["status"], "Portal Opened (Manual Check)")
+        self.assertEqual(hist[1]["status"], "Waiting for Quota Release")
 
     def test_ranked_dates_save_and_validate(self) -> None:
         defaults = self.db.get_ranked_dates()
@@ -139,11 +155,16 @@ class TestScheduler(unittest.TestCase):
     def tearDown(self) -> None:
         self._tmp.cleanup()
 
-    def test_date_time_validators(self) -> None:
+    def test_date_time_validators_and_seconds_normalization(self) -> None:
         self.assertTrue(validate_date_str("2026-12-24"))
         self.assertFalse(validate_date_str("24-12-2026"))
         self.assertTrue(validate_time_str("10:00"))
+        self.assertTrue(validate_time_str("10:00:00"))
         self.assertFalse(validate_time_str("25:99"))
+
+        dt = parse_release_datetime("2026-12-24", "10:00:00")
+        assert dt is not None
+        self.assertEqual((dt.hour, dt.minute), (10, 0))
 
     def test_countdown_states(self) -> None:
         target = parse_release_datetime("2026-12-24", "10:00")
@@ -181,7 +202,7 @@ class TestScheduler(unittest.TestCase):
             }
         )
         evaluator = ReminderEvaluator(self.db)
-        now = datetime(2026, 12, 24, 9, 50, tzinfo=IST)  # 10 mins left -> 15m offset most urgent
+        now = datetime(2026, 12, 24, 9, 50, tzinfo=IST)
         due = evaluator.collect_due_reminders(now)
         self.assertEqual(len(due), 1)
         self.assertEqual(due[0].offset_key, "15m")
@@ -189,8 +210,26 @@ class TestScheduler(unittest.TestCase):
         self.db.mark_reminder_fired(due[0].target_key, due[0].offset_key)
         self.assertEqual(evaluator.collect_due_reminders(now), [])
 
+    def test_next_scheduled_reminder_preview(self) -> None:
+        self.db.set_settings(
+            {
+                "release_date": "2026-12-24",
+                "release_time": "10:00",
+                "notifications_enabled": "1",
+                "quiet_hours_enabled": "0",
+            }
+        )
+        nxt = get_next_scheduled_reminder(self.db, datetime(2026, 12, 22, 22, 0, tzinfo=IST))
+        self.assertTrue(nxt.active)
+        self.assertIn("24 hours", nxt.summary)
 
-class TestServicesAndNotifications(unittest.TestCase):
+        self.db.set_setting("notifications_enabled", "0")
+        paused = get_next_scheduled_reminder(self.db, datetime(2026, 12, 22, 22, 0, tzinfo=IST))
+        self.assertFalse(paused.active)
+        self.assertIn("paused", paused.summary.lower())
+
+
+class TestServicesSyncAndIcs(unittest.TestCase):
     def test_url_allowlist(self) -> None:
         self.assertTrue(is_allowed_official_url(OFFICIAL_PORTAL_URL))
         self.assertTrue(is_allowed_official_url(OFFICIAL_INFO_URL))
@@ -205,62 +244,74 @@ class TestServicesAndNotifications(unittest.TestCase):
         self.assertFalse(status.live_check_supported)
         self.assertEqual(status.official_url, OFFICIAL_PORTAL_URL)
 
-    def test_build_copy_queue_filters_sensitive_and_empty(self) -> None:
-        rows = [
-            {"name": "Rama Rao", "age": "35", "gender": "Male", "id_num": "234567890123"},
-            {"name": "1234 5678 9012", "age": "28", "gender": "Female", "id_num": ""},
-            {"name": "Sita Devi", "age": "999", "gender": "Female", "id_num": "987654321098"},
-            {"name": "", "age": "", "gender": "Male", "id_num": ""},
-        ]
-        # Default omits IDs
-        self.assertEqual(
-            build_copy_queue(rows),
-            [
-                ("P1 Name", "Rama Rao"),
-                ("P1 Age", "35"),
-                ("P2 Age", "28"),
-                ("P3 Name", "Sita Devi"),
-            ],
-        )
-        # Opt-in volatile RAM queue includes IDs in order without persisting them
-        self.assertEqual(
-            build_copy_queue(rows, include_ids=True),
-            [
-                ("P1 Name", "Rama Rao"),
-                ("P1 Age", "35"),
-                ("P1 ID", "234567890123"),
-                ("P2 Age", "28"),
-                ("P3 Name", "Sita Devi"),
-                ("P3 ID", "987654321098"),
-            ],
-        )
-
-    def test_verhoeff_and_id_proof_validation(self) -> None:
-        # Known valid Verhoeff number (synthetic test number, not a real person's Aadhaar)
-        self.assertTrue(verhoeff_check("234123412346"))
-        self.assertFalse(verhoeff_check("234123412345"))
-
-        ok_a, msg_a = validate_id_proof("Aadhaar", "2341 2341 2346")
-        self.assertTrue(ok_a)
-        self.assertIn("Valid", msg_a)
-        ok_bad, _ = validate_id_proof("Aadhaar", "2341 2341 2345")
-        self.assertFalse(ok_bad)
-        ok_zero, _ = validate_id_proof("Aadhaar", "012345678901")
-        self.assertFalse(ok_zero)
-
-        self.assertTrue(validate_id_proof("Passport", "A1234567")[0])
-        self.assertTrue(validate_id_proof("Voter ID", "ABC1234567")[0])
-        self.assertFalse(validate_id_proof("Voter ID", "1234567")[0])
-
-    def test_validate_pilgrim_rows_catches_duplicates_and_minor_warning(self) -> None:
+    def test_validate_pilgrim_rows_blocks_sensitive_and_warns_minor(self) -> None:
         errors, warnings = validate_pilgrim_rows(
             [
-                {"name": "Rama Rao", "age": "17", "id_type": "Aadhaar", "id_num": "234123412346"},
-                {"name": "Sita Devi", "age": "22", "id_type": "Aadhaar", "id_num": "234123412346"},
+                {"name": "Rama Rao", "age": "17", "gender": "Male"},
+                {"name": "1234 5678 9012", "age": "22", "gender": "Female"},
+                {"name": "", "age": "999", "gender": "Male"},
             ]
         )
-        self.assertTrue(any("Duplicate" in e for e in errors))
+        self.assertTrue(any("Aadhaar" in e for e in errors))
+        self.assertTrue(any("Missing full name" in e for e in errors))
+        self.assertTrue(any("1–120" in e for e in errors))
         self.assertTrue(any("under 18" in w for w in warnings))
+
+    def test_ics_generation(self) -> None:
+        target = parse_release_datetime("2026-12-24", "10:00")
+        assert target is not None
+        ics = generate_ics_calendar(target, alarm_minutes=[1440, 60, 0], verified=True)
+        self.assertIn("BEGIN:VCALENDAR", ics)
+        self.assertIn("DTSTART:20261224T043000Z", ics)  # 10:00 IST == 04:30 UTC
+        self.assertIn("TRIGGER:-PT1440M", ics)
+        self.assertIn("TRIGGER:PT0M", ics)
+        self.assertIn("User-Verified Schedule", ics)
+        self.assertIn(OFFICIAL_PORTAL_URL, ics)
+
+    def test_safe_config_export_import_allowlist(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            db1 = Database(Path(tmp) / "src.db")
+            db1.set_settings(
+                {
+                    "release_date": "2026-12-26",
+                    "release_time": "11:30",
+                    "release_verified": "1",
+                    "appearance_mode": "Dark",
+                    "booking_status": "Waiting for Quota Release",
+                }
+            )
+            db1.set_checklist_completed("chk_official_account", True)
+            db1.save_ranked_dates([{"date": "2027-03-09", "slot": "Morning (09:00 – 12:00)"}])
+            exported = export_safe_config_dict(db1)
+
+            # Inject an unauthorized sensitive key — importer MUST ignore it
+            exported["settings"]["aadhaar_number"] = "should_be_ignored"
+
+            db2 = Database(Path(tmp) / "dst.db")
+            ok, _ = import_safe_config_dict(db2, exported)
+            self.assertTrue(ok)
+            self.assertEqual(db2.get_setting("release_date"), "2026-12-26")
+            self.assertEqual(db2.get_setting("release_time"), "11:30")
+            self.assertEqual(db2.get_setting("release_verified"), "1")
+            self.assertEqual(db2.get_setting("appearance_mode"), "Dark")
+            self.assertEqual(db2.get_setting("aadhaar_number"), "")
+            self.assertEqual(db2.get_ranked_dates()[0]["date"], "2027-03-09")
+            self.assertEqual(db2.get_checklist_progress()[0], 1)
+
+            # Empty release_date forces release_verified="0"
+            ok2, _ = import_safe_config_dict(
+                db2,
+                {"settings": {"release_date": "", "release_verified": "1"}},
+            )
+            self.assertTrue(ok2)
+            self.assertEqual(db2.get_setting("release_verified"), "0")
+
+            # Sensitive text inside notes is rejected
+            ok3, _ = import_safe_config_dict(
+                db2,
+                {"preparation": {"pilgrim_count": 2, "notes": "password: secretValue"}},
+            )
+            self.assertFalse(ok3)
 
     def test_notification_fallback_logs(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
