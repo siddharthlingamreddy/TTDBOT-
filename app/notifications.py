@@ -3,10 +3,31 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import threading
 from typing import Callable
 
 from app.config import APP_ICON_PATH, APP_NAME
 from app.database import Database
+
+
+def play_chime_async() -> None:
+    """Play a gentle Windows chime on a daemon thread without blocking the UI."""
+
+    def _beep() -> None:
+        try:
+            import winsound
+
+            for freq, dur in ((784, 140), (988, 140), (1175, 220)):
+                winsound.Beep(freq, dur)
+        except Exception:
+            try:
+                import winsound
+
+                winsound.MessageBeep(winsound.MB_ICONASTERISK)
+            except Exception:
+                pass
+
+    threading.Thread(target=_beep, daemon=True).start()
 
 
 @dataclass(frozen=True)
@@ -49,6 +70,9 @@ class NotificationManager:
                 self.in_app_callback(title, message)
             except Exception:
                 pass
+
+        if self.db.get_bool("sound_alerts_enabled", True):
+            play_chime_async()
 
         icon_path = str(APP_ICON_PATH) if APP_ICON_PATH.exists() else None
 

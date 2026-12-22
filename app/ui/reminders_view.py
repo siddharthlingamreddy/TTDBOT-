@@ -9,7 +9,7 @@ import customtkinter as ctk
 
 from app.config import DEFAULT_RELEASE_DATE, DEFAULT_RELEASE_SOURCE_NOTE, DEFAULT_RELEASE_TIME, REMINDER_OFFSETS
 from app.database import Database, validate_no_sensitive_data
-from app.notifications import NotificationManager
+from app.notifications import NotificationManager, play_chime_async
 from app.scheduler import parse_release_datetime, validate_date_str, validate_time_str
 from app.ui.theme import COLORS, font
 
@@ -228,20 +228,30 @@ class RemindersView(ctk.CTkScrollableFrame):
             font=font(12, "normal"),
             text_color=COLORS["text_main"],
             progress_color=COLORS["primary"],
-        ).grid(row=3, column=0, columnspan=2, sticky="w", padx=20, pady=(0, 14))
+        ).grid(row=3, column=0, columnspan=2, sticky="w", padx=20, pady=(0, 8))
+
+        self.sound_notif_var = ctk.BooleanVar(value=True)
+        ctk.CTkSwitch(
+            card,
+            text="Play audible release chime on reminders & alerts",
+            variable=self.sound_notif_var,
+            font=font(12, "normal"),
+            text_color=COLORS["text_main"],
+            progress_color=COLORS["gold"],
+        ).grid(row=4, column=0, columnspan=2, sticky="w", padx=20, pady=(0, 14))
 
         ctk.CTkLabel(
             card,
             text="Scheduled Quota Release Reminders",
             font=font(12, "bold"),
             text_color=COLORS["text_main"],
-        ).grid(row=4, column=0, columnspan=2, sticky="w", padx=20, pady=(0, 8))
+        ).grid(row=5, column=0, columnspan=2, sticky="w", padx=20, pady=(0, 8))
 
         self._offset_vars: dict[str, ctk.BooleanVar] = {}
         for idx, (key, label, _) in enumerate(REMINDER_OFFSETS):
             var = ctk.BooleanVar(value=True)
             self._offset_vars[key] = var
-            r = 5 + (idx // 2)
+            r = 6 + (idx // 2)
             c = idx % 2
             ctk.CTkCheckBox(
                 card,
@@ -255,7 +265,7 @@ class RemindersView(ctk.CTkScrollableFrame):
 
         # Quiet hours
         qh_row = ctk.CTkFrame(card, fg_color=COLORS["bg_card_alt"], corner_radius=10)
-        qh_row.grid(row=8, column=0, columnspan=2, sticky="ew", padx=20, pady=(14, 14))
+        qh_row.grid(row=9, column=0, columnspan=2, sticky="ew", padx=20, pady=(14, 14))
 
         self.quiet_var = ctk.BooleanVar(value=False)
         ctk.CTkSwitch(
@@ -276,7 +286,7 @@ class RemindersView(ctk.CTkScrollableFrame):
         self.quiet_end_entry.pack(side="left")
 
         btn_row = ctk.CTkFrame(card, fg_color="transparent")
-        btn_row.grid(row=9, column=0, columnspan=2, sticky="w", padx=20, pady=(0, 18))
+        btn_row.grid(row=10, column=0, columnspan=2, sticky="w", padx=20, pady=(0, 18))
 
         ctk.CTkButton(
             btn_row,
@@ -302,6 +312,19 @@ class RemindersView(ctk.CTkScrollableFrame):
             height=38,
             width=185,
             command=self._send_test_notification,
+        ).pack(side="left", padx=(0, 10))
+
+        ctk.CTkButton(
+            btn_row,
+            text="Test Chime",
+            font=font(12, "normal"),
+            fg_color=COLORS["neutral_bg"],
+            hover_color=COLORS["border"],
+            text_color=COLORS["text_main"],
+            corner_radius=9,
+            height=38,
+            width=110,
+            command=self._test_chime,
         ).pack(side="left")
 
     def _build_log_card(self) -> None:
@@ -356,6 +379,7 @@ class RemindersView(ctk.CTkScrollableFrame):
         self.master_notif_var.set(self.db.get_bool("notifications_enabled", True))
         self.in_app_var.set(self.db.get_bool("in_app_alerts_enabled", True))
         self.status_notif_var.set(self.db.get_bool("notify_status_updates", True))
+        self.sound_notif_var.set(self.db.get_bool("sound_alerts_enabled", True))
 
         for key, var in self._offset_vars.items():
             var.set(self.db.get_bool(f"notify_release_{key}", True))
@@ -491,6 +515,7 @@ class RemindersView(ctk.CTkScrollableFrame):
             "notifications_enabled": "1" if self.master_notif_var.get() else "0",
             "in_app_alerts_enabled": "1" if self.in_app_var.get() else "0",
             "notify_status_updates": "1" if self.status_notif_var.get() else "0",
+            "sound_alerts_enabled": "1" if self.sound_notif_var.get() else "0",
             "quiet_hours_enabled": "1" if self.quiet_var.get() else "0",
             "quiet_hours_start": q_start,
             "quiet_hours_end": q_end,
@@ -513,6 +538,10 @@ class RemindersView(ctk.CTkScrollableFrame):
             self.on_feedback("Test Windows notification sent!", "success")
         else:
             self.on_feedback(res.detail, "warning")
+
+    def _test_chime(self) -> None:
+        play_chime_async()
+        self.on_feedback("Played release chime test.", "info")
 
     def _clear_log(self) -> None:
         if messagebox.askyesno("Clear Notification Log", "Delete all recorded notification history entries?"):

@@ -82,6 +82,7 @@ DEFAULT_SETTINGS: dict[str, str] = {
     "booking_status": "Preparing Details",
     "notifications_enabled": "1",
     "in_app_alerts_enabled": "1",
+    "sound_alerts_enabled": "1",
     "notify_release_24h": "1",
     "notify_release_6h": "1",
     "notify_release_1h": "1",
@@ -93,9 +94,20 @@ DEFAULT_SETTINGS: dict[str, str] = {
     "quiet_hours_start": "23:00",
     "quiet_hours_end": "06:30",
     "appearance_mode": "Light",
+    "always_on_top": "0",
+    "ranked_dates_json": "",
     "fired_reminders_key": "",
     "fired_reminders_json": "[]",
 }
+
+DEFAULT_RANKED_DATES: list[dict[str, str]] = [
+    {"date": "2027-03-05", "slot": "Early Morning (05:00 – 09:00)"},
+    {"date": "2027-03-06", "slot": "Morning (09:00 – 12:00)"},
+    {"date": "2027-03-12", "slot": "Any Available Slot"},
+    {"date": "2027-03-15", "slot": "Any Available Slot"},
+]
+
+GENDER_OPTIONS = ["Male", "Female", "Transgender"]
 
 # Non-sensitive preparation checklist: reminds users what to keep ready offline,
 # without ever asking them to type credentials, OTPs, Aadhaar, or payment numbers here.

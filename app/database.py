@@ -13,6 +13,7 @@ from typing import Any, Iterator
 from app.config import (
     DB_PATH,
     DEFAULT_CHECKLIST_ITEMS,
+    DEFAULT_RANKED_DATES,
     DEFAULT_SETTINGS,
     TARGET_MONTH_START,
 )
@@ -388,3 +389,46 @@ class Database:
     def clear_notification_logs(self) -> None:
         with self._connect() as conn:
             conn.execute("DELETE FROM notification_log")
+
+    # --- Ranked March 2027 Fallback Dates (Non-sensitive) ---
+
+    def get_ranked_dates(self) -> list[dict[str, str]]:
+        """Return 4 ranked fallback date/slot preferences."""
+        raw = self.get_setting("ranked_dates_json", "")
+        if raw:
+            try:
+                data = json.loads(raw)
+                if isinstance(data, list) and data:
+                    result: list[dict[str, str]] = []
+                    for idx in range(4):
+                        if idx < len(data) and isinstance(data[idx], dict):
+                            result.append(
+                                {
+                                    "date": str(data[idx].get("date", "")).strip(),
+                                    "slot": str(data[idx].get("slot", "Any Available Slot")).strip()
+                                    or "Any Available Slot",
+                                }
+                            )
+                        else:
+                            result.append(dict(DEFAULT_RANKED_DATES[idx]))
+                    return result
+            except json.JSONDecodeError:
+                pass
+        return [dict(item) for item in DEFAULT_RANKED_DATES]
+
+    def save_ranked_dates(self, entries: list[dict[str, str]]) -> tuple[bool, str]:
+        """Validate and persist up to 4 ranked fallback date/slot preferences."""
+        cleaned: list[dict[str, str]] = []
+        for idx, entry in enumerate(entries[:4]):
+            date_s = str(entry.get("date", "")).strip()
+            slot_s = str(entry.get("slot", "Any Available Slot")).strip() or "Any Available Slot"
+            if date_s:
+                try:
+                    datetime.strptime(date_s, "%Y-%m-%d")
+                except ValueError:
+                    return False, f"Priority #{idx + 1} date must use YYYY-MM-DD format."
+            cleaned.append({"date": date_s, "slot": slot_s})
+        while len(cleaned) < 4:
+            cleaned.append({"date": "", "slot": "Any Available Slot"})
+        self.set_setting("ranked_dates_json", json.dumps(cleaned))
+        return True, "Ranked March 2027 fallback dates saved locally."

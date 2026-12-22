@@ -139,8 +139,8 @@ class DashboardView(ctk.CTkScrollableFrame):
 
         ctk.CTkButton(
             btn_row,
-            text="Edit Schedule",
-            font=font(13, "normal"),
+            text="⚡ Fast Copy Sheet",
+            font=font(13, "bold"),
             fg_color=COLORS["bg_hero_tile"],
             hover_color=COLORS["nav_active"],
             text_color=COLORS["text_on_dark"],
@@ -148,7 +148,22 @@ class DashboardView(ctk.CTkScrollableFrame):
             border_color=COLORS["gold"],
             corner_radius=10,
             height=40,
-            width=128,
+            width=155,
+            command=lambda: self.on_navigate("fast_sheet"),
+        ).pack(side="left", padx=(0, 8))
+
+        ctk.CTkButton(
+            btn_row,
+            text="Edit Schedule",
+            font=font(13, "normal"),
+            fg_color=COLORS["bg_hero_tile"],
+            hover_color=COLORS["nav_active"],
+            text_color=COLORS["text_on_dark"],
+            border_width=1,
+            border_color=COLORS["nav_active"],
+            corner_radius=10,
+            height=40,
+            width=118,
             command=lambda: self.on_navigate("reminders"),
         ).pack(side="left")
 

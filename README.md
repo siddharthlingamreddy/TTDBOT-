@@ -8,6 +8,10 @@ A modern Windows 11 desktop assistant built with Python and **CustomTkinter** to
 
 ## Features
 
+- **Fast Copy Sheet (Session RAM Only)** — Speeds up manual booking with **1-click Copy Name / Copy Age** buttons (`Copy → Ctrl+V` into the TTD form), **never saved** to SQLite, `localStorage`, disk, or GitHub (wipes on close + 1-click **Clear Session Now**). Strictly no Aadhaar/ID/OTP/password/payment fields.
+- **Ranked March 2027 Fallback Dates (`#1 Primary` – `#4 Backup`)** — Switch instantly if your first choice fills up.
+- **Pin Window on Top (Windows 11)** — Keep the assistant docked cleanly beside your browser while booking manually.
+- **Audible Release Chime** — Optional sound alert for reminders & test notifications (plus **Test Chime** button).
 - **Modern Dashboard (Light & Dark themes)** inspired by Tirumala's maroon-and-gold palette.
 - **Live IST Countdown** to the scheduled TTD quota release with clear **Verified / Unverified Reference** status badges.
 - **March 2027 Target & ₹300 Special Entry Darshan** category pre-configured.
@@ -56,6 +60,7 @@ TTD BOT/
 │       ├── theme.py             # Light/dark maroon-and-gold palette & Segoe UI typography
 │       ├── main_window.py       # Sidebar shell, navigation, banners, live timers
 │       ├── dashboard_view.py    # Hero countdown, status tracker, readiness & portal CTA
+│       ├── fast_sheet_view.py   # Session-only 1-click copy helper & ranked #1–#4 fallback dates
 │       ├── preparation_view.py  # Pilgrim count & travel preferences form
 │       ├── checklist_view.py    # Interactive categorized offline booking checklist
 │       ├── reminders_view.py    # Release schedule editor, notification settings & logs

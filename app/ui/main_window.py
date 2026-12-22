@@ -11,6 +11,7 @@ from app.scheduler import ReminderEvaluator, compute_countdown, parse_release_da
 from app.ui.about_view import AboutView
 from app.ui.checklist_view import ChecklistView
 from app.ui.dashboard_view import DashboardView
+from app.ui.fast_sheet_view import FastSheetView
 from app.ui.preparation_view import PreparationView
 from app.ui.reminders_view import RemindersView
 from app.ui.theme import COLORS, font
@@ -18,6 +19,7 @@ from app.ui.theme import COLORS, font
 
 NAV_ITEMS = [
     ("dashboard", "🏠  Dashboard"),
+    ("fast_sheet", "⚡  Fast Copy Sheet"),
     ("preparation", "🧳  Preparation"),
     ("checklist", "☑  Checklist"),
     ("reminders", "🔔  Reminders & Schedule"),
@@ -165,9 +167,26 @@ class TTDAssistantApp(ctk.CTk):
             justify="left",
         ).pack(anchor="w", padx=14, pady=(0, 10))
 
+        # Pin on top switch (handy beside browser on booking morning)
+        self.pin_var = ctk.BooleanVar(value=self.db.get_bool("always_on_top", False))
+        if self.pin_var.get():
+            try:
+                self.attributes("-topmost", True)
+            except Exception:
+                pass
+        ctk.CTkSwitch(
+            sidebar,
+            text="Pin Window on Top",
+            variable=self.pin_var,
+            font=font(11, "bold"),
+            text_color=COLORS["text_on_maroon"],
+            progress_color=COLORS["gold"],
+            command=self._toggle_pin_on_top,
+        ).grid(row=6, column=0, sticky="w", padx=18, pady=(0, 8))
+
         # Appearance mode switch
         mode_row = ctk.CTkFrame(sidebar, fg_color="transparent")
-        mode_row.grid(row=6, column=0, sticky="ew", padx=18, pady=(0, 10))
+        mode_row.grid(row=7, column=0, sticky="ew", padx=18, pady=(0, 10))
 
         self.theme_switch_var = ctk.StringVar(
             value="Dark" if ctk.get_appearance_mode() == "Dark" else "Light"
@@ -199,7 +218,7 @@ class TTDAssistantApp(ctk.CTk):
             font=font(10, "normal"),
             text_color=COLORS["text_on_maroon"],
             justify="center",
-        ).grid(row=7, column=0, padx=14, pady=(0, 18))
+        ).grid(row=8, column=0, padx=14, pady=(0, 18))
 
     def _build_main_shell(self) -> None:
         self.main_shell = ctk.CTkFrame(self, fg_color="transparent", corner_radius=0)
@@ -251,6 +270,11 @@ class TTDAssistantApp(ctk.CTk):
             on_status_change=self._handle_booking_status_change,
             on_feedback=self.show_banner,
         )
+        self.fast_sheet_view = FastSheetView(
+            self.view_host,
+            self.db,
+            on_feedback=self.show_banner,
+        )
         self.preparation_view = PreparationView(
             self.view_host,
             self.db,
@@ -277,6 +301,7 @@ class TTDAssistantApp(ctk.CTk):
 
         self._views: dict[str, ctk.CTkBaseClass] = {
             "dashboard": self.dashboard_view,
+            "fast_sheet": self.fast_sheet_view,
             "preparation": self.preparation_view,
             "checklist": self.checklist_view,
             "reminders": self.reminders_view,
@@ -329,6 +354,20 @@ class TTDAssistantApp(ctk.CTk):
         ctk.set_appearance_mode(mode)
         self.db.set_setting("appearance_mode", mode)
 
+    def _toggle_pin_on_top(self) -> None:
+        pinned = bool(self.pin_var.get())
+        self.db.set_setting("always_on_top", "1" if pinned else "0")
+        try:
+            self.attributes("-topmost", pinned)
+        except Exception:
+            pass
+        self.show_banner(
+            "Window pinned above your browser — ideal for side-by-side manual booking."
+            if pinned
+            else "Window unpinned.",
+            "info",
+        )
+
     def _on_in_app_notification(self, title: str, message: str) -> None:
         self.show_banner(f"{title}: {message}", "info", auto_hide_ms=10000)
 
@@ -378,6 +417,10 @@ class TTDAssistantApp(ctk.CTk):
         self._reminder_job_id = self.after(30_000, self._check_reminders)
 
     def _on_close(self) -> None:
+        try:
+            self.fast_sheet_view.wipe_memory_silent()
+        except Exception:
+            pass
         for job_id in (self._tick_job_id, self._reminder_job_id, self._banner_clear_id):
             if job_id is not None:
                 try:

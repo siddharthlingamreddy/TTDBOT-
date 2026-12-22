@@ -100,6 +100,28 @@ class TestDatabase(unittest.TestCase):
         self.db.reset_checklist()
         self.assertEqual(self.db.get_checklist_progress()[0], 0)
 
+    def test_ranked_dates_save_and_validate(self) -> None:
+        defaults = self.db.get_ranked_dates()
+        self.assertEqual(len(defaults), 4)
+
+        ok_bad, _ = self.db.save_ranked_dates([{"date": "05-03-2027", "slot": "Any"}])
+        self.assertFalse(ok_bad)
+
+        ok_good, _ = self.db.save_ranked_dates(
+            [
+                {"date": "2027-03-08", "slot": "Morning (09:00 – 12:00)"},
+                {"date": "2027-03-09", "slot": "Any Available Slot"},
+            ]
+        )
+        self.assertTrue(ok_good)
+        saved = self.db.get_ranked_dates()
+        self.assertEqual(saved[0]["date"], "2027-03-08")
+        self.assertEqual(saved[1]["date"], "2027-03-09")
+        self.assertEqual(len(saved), 4)
+
+    def test_sound_setting_default(self) -> None:
+        self.assertTrue(self.db.get_bool("sound_alerts_enabled", False))
+
 
 class TestScheduler(unittest.TestCase):
     def setUp(self) -> None:
