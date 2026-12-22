@@ -502,14 +502,33 @@
     }
     .pilgrim-id-row {
       display: grid;
-      grid-template-columns: 38px 1fr auto auto;
+      grid-template-columns: 112px 1fr auto 146px;
       gap: 6px;
       align-items: center;
       margin-top: 6px;
     }
-    .pilgrim-id-row input[type="password"], .pilgrim-id-row input[type="text"] {
-      padding: 7px 10px;
-      font-size: 12.5px;
+    .pilgrim-id-row input[type="password"], .pilgrim-id-row input[type="text"], .pilgrim-id-row select {
+      padding: 7px 9px;
+      font-size: 12px;
+    }
+    .group-seg { display: inline-flex; gap: 4px; background: var(--neutral-bg); padding: 3px; border-radius: 9px; }
+    .group-seg button {
+      border: 0; background: transparent; color: var(--text-main);
+      font-size: 11.5px; font-weight: 700; padding: 6px 12px; border-radius: 7px; cursor: pointer;
+    }
+    .group-seg button.active { background: var(--primary); color: #fff; }
+    .audit-box {
+      display: none; border-radius: 10px; padding: 10px 14px; font-size: 12.5px;
+      margin-top: 10px; border: 1px solid var(--border); white-space: pre-line;
+    }
+    .audit-box.show { display: block; }
+    .audit-box.ok { background: var(--success-bg); color: var(--success-text); }
+    .audit-box.warn { background: var(--warning-bg); color: var(--warning-text); }
+    .audit-box.err { background: var(--danger-bg); color: var(--danger-text); }
+    .contact-grid { display: grid; grid-template-columns: 1fr auto 1fr auto; gap: 8px; align-items: center; }
+    @media (max-width: 900px) {
+      .pilgrim-id-row { grid-template-columns: 1fr auto; }
+      .contact-grid { grid-template-columns: 1fr auto; }
     }
     .p-badge {
       display: inline-grid;
@@ -747,16 +766,31 @@
           <h2 style="margin:0;">Pilgrim 1-Click Copy Helper</h2>
           <span class="pill pill-warn">SESSION RAM ONLY • NOT SAVED</span>
         </div>
-        <p class="muted" style="margin-bottom:12px;">Enter names, ages, and optional masked photo IDs (e.g., Aadhaar) in RAM only. Click Copy → Ctrl+V into the official TTD site.</p>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:10px;">
+          <span class="muted" style="font-weight:700;">Session Profile:</span>
+          <div class="group-seg" id="groupTabs"></div>
+          <span class="subtle">(Separate groups kept in RAM for fast switching)</span>
+        </div>
         <div id="pilgrimCopyRows"></div>
+        <div class="audit-box" id="auditBox"></div>
         <div class="btn-row" style="margin-top:10px;justify-content:space-between;">
           <div class="btn-row">
-            <button class="btn btn-primary btn-sm" type="button" id="addPilgrimRowBtn">+ Add Pilgrim Row</button>
-            <button class="btn btn-subtle btn-sm" type="button" id="syncPilgrimCountBtn">Sync Count from Prep</button>
+            <button class="btn btn-primary btn-sm" type="button" id="addPilgrimRowBtn">+ Add Pilgrim</button>
+            <button class="btn btn-sm" style="background:var(--success-bg);color:var(--success-text);" type="button" id="validateAllBtn">✓ Validate All</button>
+            <button class="btn btn-subtle btn-sm" type="button" id="syncPilgrimCountBtn">Sync Prep Count</button>
             <button class="btn btn-subtle btn-sm" type="button" id="toggleShowIdsBtn">Show / Hide IDs</button>
           </div>
-          <button class="btn btn-sm" style="background:var(--danger-bg);color:var(--danger-text);" type="button" id="clearSessionBtn">Clear Session Now</button>
+          <button class="btn btn-sm" style="background:var(--danger-bg);color:var(--danger-text);" type="button" id="clearSessionBtn">Clear Session</button>
         </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
+          <h2 style="margin:0;">Contact, Address &amp; Gotram Quick-Copy</h2>
+          <span class="pill pill-neutral">OPTIONAL • RAM ONLY</span>
+        </div>
+        <p class="muted" style="margin-bottom:12px;">Helpful for TTD Arjitha Seva, Virtual Seva, Homam, and contact forms requiring Gotram / Email / PIN Code.</p>
+        <div class="contact-grid" id="contactQuickGrid"></div>
       </div>
     </section>
 
@@ -1043,20 +1077,75 @@
       ];
 
       const GENDER_OPTIONS = ["Male", "Female", "Transgender"];
+      const ID_TYPE_OPTIONS = ["Aadhaar", "Passport", "Voter ID", "Other Photo ID"];
+      const GROUP_NAMES = ["Group 1", "Group 2", "Group 3"];
+      const CONTACT_FIELDS = [
+        { key: "email", label: "Email", ph: "name@example.com" },
+        { key: "gotram", label: "Gotram", ph: "Optional (Sevas/Homams)" },
+        { key: "city", label: "City", ph: "e.g., Bengaluru / Hyderabad" },
+        { key: "state", label: "State", ph: "e.g., Andhra Pradesh" },
+        { key: "pincode", label: "PIN Code", ph: "e.g., 517501" }
+      ];
       const DEFAULT_RANKED_DATES = [
         { date: "2027-03-05", slot: TIME_SLOT_OPTIONS[1] },
         { date: "2027-03-06", slot: TIME_SLOT_OPTIONS[2] },
         { date: "2027-03-12", slot: TIME_SLOT_OPTIONS[0] },
         { date: "2027-03-15", slot: TIME_SLOT_OPTIONS[0] }
       ];
-      // Strictly in-memory session list (NEVER persisted to localStorage)
-      let sessionPilgrims = [
-        { name: "", age: "", gender: "Male", idNum: "" },
-        { name: "", age: "", gender: "Male", idNum: "" }
-      ];
+      function emptyPilgrim() { return { name: "", age: "", gender: "Male", idType: "Aadhaar", idNum: "" }; }
+
+      // Strictly in-memory session storage (NEVER persisted to localStorage)
+      let activeGroup = "Group 1";
+      let groupStore = {
+        "Group 1": [emptyPilgrim(), emptyPilgrim()],
+        "Group 2": [emptyPilgrim(), emptyPilgrim()],
+        "Group 3": [emptyPilgrim(), emptyPilgrim()]
+      };
+      let sessionPilgrims = groupStore[activeGroup];
+      let contactRam = { email: "", gotram: "", city: "", state: "", pincode: "" };
       let queueIndex = 0;
       let includeIdsInQueue = false;
       let showIds = false;
+
+      // Offline Verhoeff Checksum (Aadhaar typo detector)
+      const VD = [
+        [0,1,2,3,4,5,6,7,8,9],[1,2,3,4,0,6,7,8,9,5],[2,3,4,0,1,7,8,9,5,6],[3,4,0,1,2,8,9,5,6,7],[4,0,1,2,3,9,5,6,7,8],
+        [5,9,8,7,6,0,4,3,2,1],[6,5,9,8,7,1,0,4,3,2],[7,6,5,9,8,2,1,0,4,3],[8,7,6,5,9,3,2,1,0,4],[9,8,7,6,5,4,3,2,1,0]
+      ];
+      const VP = [
+        [0,1,2,3,4,5,6,7,8,9],[1,5,7,6,2,8,3,0,9,4],[5,8,0,3,7,9,6,1,4,2],[8,9,1,6,0,4,3,5,2,7],
+        [9,4,5,3,1,2,6,8,7,0],[4,2,8,6,5,7,3,9,0,1],[2,7,9,3,8,0,6,4,1,5],[7,0,4,6,9,1,3,2,5,8]
+      ];
+      function verhoeffCheck(digits) {
+        if (!/^\d+$/.test(digits)) return false;
+        let c = 0;
+        for (let i = 0; i < digits.length; i++) {
+          c = VD[c][VP[i % 8][Number(digits[digits.length - 1 - i])]];
+        }
+        return c === 0;
+      }
+      function validateIdProof(type, raw) {
+        const cleaned = (raw || "").replace(/[\s-]+/g, "").toUpperCase();
+        if (!cleaned) return { ok: true, msg: "Not saved", empty: true };
+        if (type === "Aadhaar") {
+          if (!/^\d{12}$/.test(cleaned)) return { ok: false, msg: `Need 12 digits (${cleaned.length})` };
+          if (cleaned[0] === "0" || cleaned[0] === "1") return { ok: false, msg: "Cannot start with 0/1" };
+          return verhoeffCheck(cleaned)
+            ? { ok: true, msg: "Valid Aadhaar ✓" }
+            : { ok: false, msg: "Typo? Checksum invalid" };
+        }
+        if (type === "Passport") {
+          return /^[A-Z][0-9]{7}$/.test(cleaned) || /^[A-Z0-9]{6,9}$/.test(cleaned)
+            ? { ok: true, msg: "Format OK ✓" }
+            : { ok: false, msg: "Check Passport format" };
+        }
+        if (type === "Voter ID") {
+          return /^[A-Z]{3}[0-9]{7}$/.test(cleaned)
+            ? { ok: true, msg: "Format OK ✓" }
+            : { ok: false, msg: "Expect AAA0000000" };
+        }
+        return cleaned.length >= 4 ? { ok: true, msg: "Format OK ✓" } : { ok: false, msg: "Too short" };
+      }
 
       function buildCopyQueue() {
         const q = [];
@@ -1550,6 +1639,60 @@
         }
       }
 
+      function renderGroupTabs() {
+        const host = document.getElementById("groupTabs");
+        host.innerHTML = GROUP_NAMES.map(g => `<button type="button" data-group="${g}" class="${g === activeGroup ? "active" : ""}">${g}</button>`).join("");
+        host.querySelectorAll("button").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const next = btn.dataset.group;
+            if (next === activeGroup) return;
+            activeGroup = next;
+            sessionPilgrims = groupStore[activeGroup];
+            queueIndex = 0;
+            document.getElementById("auditBox").className = "audit-box";
+            renderGroupTabs();
+            renderPilgrimCopyRows();
+            refreshQueueBanner();
+            showBanner(`Switched to ${activeGroup} (RAM only).`, "info");
+          });
+        });
+      }
+
+      function renderContactQuickGrid() {
+        const host = document.getElementById("contactQuickGrid");
+        host.innerHTML = CONTACT_FIELDS.map(f => `
+          <input type="text" data-ckey="${f.key}" placeholder="${f.label}: ${f.ph}" value="${(contactRam[f.key] || "").replace(/"/g, "&quot;")}" />
+          <button class="btn btn-subtle btn-sm" type="button" data-ccopy="${f.key}">Copy ${f.label}</button>
+        `).join("");
+        host.querySelectorAll("[data-ckey]").forEach(el => {
+          el.addEventListener("input", () => { contactRam[el.dataset.ckey] = el.value; });
+        });
+        host.querySelectorAll("[data-ccopy]").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            const k = btn.dataset.ccopy;
+            const meta = CONTACT_FIELDS.find(x => x.key === k);
+            const val = (contactRam[k] || "").trim();
+            if (!val) { showBanner(`${meta.label} is empty.`, "warning"); return; }
+            await copyQuick(val, meta.label, btn, `Copy ${meta.label}`);
+          });
+        });
+      }
+
+      function updateIdPill(el, idx) {
+        const p = sessionPilgrims[idx];
+        const res = validateIdProof(p.idType || "Aadhaar", p.idNum || "");
+        if (res.empty) {
+          el.className = "pill pill-neutral";
+          el.textContent = "Not saved";
+        } else if (res.ok) {
+          el.className = "pill pill-ok";
+          el.textContent = res.msg;
+        } else {
+          el.className = "pill pill-danger";
+          el.textContent = res.msg;
+        }
+      }
+
       function renderPilgrimCopyRows() {
         const host = document.getElementById("pilgrimCopyRows");
         host.innerHTML = sessionPilgrims.map((p, idx) => `
@@ -1568,13 +1711,17 @@
                 : `<span></span>`}
             </div>
             <div class="pilgrim-id-row">
-              <span class="subtle" style="font-weight:700;text-align:center;">ID</span>
-              <input type="${showIds ? "text" : "password"}" autocomplete="off" data-pid="${idx}" placeholder="Photo ID / Aadhaar No. (masked • RAM only, never saved)" value="${(p.idNum || "").replace(/"/g, "&quot;")}" />
+              <select data-pidtype="${idx}">
+                ${ID_TYPE_OPTIONS.map(t => `<option value="${t}" ${t === (p.idType || "Aadhaar") ? "selected" : ""}>${t}</option>`).join("")}
+              </select>
+              <input type="${showIds ? "text" : "password"}" autocomplete="off" data-pid="${idx}" placeholder="Photo ID No. (masked • RAM only, Verhoeff checked)" value="${(p.idNum || "").replace(/"/g, "&quot;")}" />
               <button class="btn btn-sm" style="background:var(--gold-soft-bg);color:var(--gold-soft-text);" type="button" data-copyid="${idx}">Copy ID</button>
-              <span class="subtle" style="font-size:10.5px;">Not saved</span>
+              <span class="pill pill-neutral" data-pidstatus="${idx}" style="justify-content:center;">Not saved</span>
             </div>
           </div>
         `).join("");
+
+        sessionPilgrims.forEach((_, idx) => updateIdPill(host.querySelector(`[data-pidstatus="${idx}"]`), idx));
 
         host.querySelectorAll("[data-pname]").forEach(el => {
           el.addEventListener("input", () => {
@@ -1588,9 +1735,18 @@
             refreshQueueBanner();
           });
         });
+        host.querySelectorAll("[data-pidtype]").forEach(el => {
+          el.addEventListener("change", () => {
+            const i = Number(el.dataset.pidtype);
+            sessionPilgrims[i].idType = el.value;
+            updateIdPill(host.querySelector(`[data-pidstatus="${i}"]`), i);
+          });
+        });
         host.querySelectorAll("[data-pid]").forEach(el => {
           el.addEventListener("input", () => {
-            sessionPilgrims[Number(el.dataset.pid)].idNum = el.value;
+            const i = Number(el.dataset.pid);
+            sessionPilgrims[i].idNum = el.value;
+            updateIdPill(host.querySelector(`[data-pidstatus="${i}"]`), i);
             refreshQueueBanner();
           });
         });
@@ -1846,27 +2002,71 @@
           showBanner("Maximum 6 pilgrim rows shown (verify current TTD per-booking limit).", "warning");
           return;
         }
-        sessionPilgrims.push({ name: "", age: "", gender: "Male", idNum: "" });
+        sessionPilgrims.push(emptyPilgrim());
         renderPilgrimCopyRows();
+      });
+
+      document.getElementById("validateAllBtn").addEventListener("click", () => {
+        const errors = [];
+        const warnings = [];
+        const seenIds = {};
+        sessionPilgrims.forEach((p, idx) => {
+          const n = idx + 1;
+          const name = (p.name || "").trim();
+          const age = (p.age || "").trim();
+          const idType = p.idType || "Aadhaar";
+          const idRaw = (p.idNum || "").trim();
+          if (!name) errors.push(`P${n}: Missing full name.`);
+          else if (/\d/.test(name)) warnings.push(`P${n}: Name contains digits — confirm it matches photo ID.`);
+          if (!age) errors.push(`P${n}: Missing age.`);
+          else if (!/^\d+$/.test(age) || Number(age) < 1 || Number(age) > 120) errors.push(`P${n}: Age must be 1–120.`);
+          else if (Number(age) < 18) warnings.push(`P${n}: Age ${age} (under 18) — verify adult account-holder rules on TTD portal.`);
+          if (idRaw) {
+            const check = validateIdProof(idType, idRaw);
+            if (!check.ok) errors.push(`P${n} (${idType}): ${check.msg}.`);
+            const norm = idRaw.replace(/[\s-]+/g, "").toUpperCase();
+            if (seenIds[norm]) errors.push(`P${seenIds[norm]} & P${n}: Duplicate Photo ID detected.`);
+            else seenIds[norm] = n;
+          } else {
+            warnings.push(`P${n}: No Photo ID entered (type it directly on TTD portal).`);
+          }
+        });
+        const box = document.getElementById("auditBox");
+        if (!errors.length && !warnings.length) {
+          box.className = "audit-box show ok";
+          box.textContent = `✓ All ${sessionPilgrims.length} pilgrim row(s) look ready (valid names, ages, ID checksums & no duplicates).`;
+          showBanner("Pre-flight check passed for all pilgrims!", "success");
+        } else {
+          const lines = [];
+          if (errors.length) { lines.push("Errors to fix before booking:"); errors.forEach(e => lines.push("  ✗ " + e)); }
+          if (warnings.length) { lines.push("Reminders / Warnings:"); warnings.forEach(w => lines.push("  ! " + w)); }
+          box.className = `audit-box show ${errors.length ? "err" : "warn"}`;
+          box.textContent = lines.join("\n");
+          showBanner(errors.length ? `Found ${errors.length} error(s) to fix.` : `No hard errors — ${warnings.length} reminder(s) shown.`, errors.length ? "error" : "warning");
+        }
       });
 
       document.getElementById("syncPilgrimCountBtn").addEventListener("click", () => {
         const desired = Math.max(1, Math.min(6, state.prep.pilgrimCount || 2));
-        while (sessionPilgrims.length < desired) sessionPilgrims.push({ name: "", age: "", gender: "Male", idNum: "" });
-        if (sessionPilgrims.length > desired) sessionPilgrims = sessionPilgrims.slice(0, desired);
+        while (sessionPilgrims.length < desired) sessionPilgrims.push(emptyPilgrim());
+        if (sessionPilgrims.length > desired) sessionPilgrims.length = desired;
         renderPilgrimCopyRows();
         refreshQueueBanner();
-        showBanner(`Synced Fast Copy Sheet to ${desired} pilgrim row(s).`, "info");
+        showBanner(`Synced ${activeGroup} to ${desired} pilgrim row(s).`, "info");
       });
 
       document.getElementById("clearSessionBtn").addEventListener("click", () => {
-        if (confirm("Erase all temporary pilgrim names, ages, and IDs from memory?")) {
+        if (confirm("Erase all temporary pilgrim names, ages, Photo IDs, and contact fields across all groups from memory?")) {
           const desired = Math.max(1, Math.min(6, state.prep.pilgrimCount || 2));
-          sessionPilgrims = Array.from({ length: desired }, () => ({ name: "", age: "", gender: "Male", idNum: "" }));
+          GROUP_NAMES.forEach(g => { groupStore[g] = Array.from({ length: desired }, emptyPilgrim); });
+          sessionPilgrims = groupStore[activeGroup];
+          contactRam = { email: "", gotram: "", city: "", state: "", pincode: "" };
           queueIndex = 0;
+          document.getElementById("auditBox").className = "audit-box";
           renderPilgrimCopyRows();
+          renderContactQuickGrid();
           refreshQueueBanner();
-          showBanner("Session-only copy sheet wiped from memory.", "info");
+          showBanner("All session-only RAM groups and contact fields wiped.", "info");
         }
       });
 
@@ -1907,11 +2107,12 @@
       // Init
       applyTheme(state.theme);
       renderRankedDates();
-      sessionPilgrims = Array.from(
-        { length: Math.max(1, Math.min(6, state.prep.pilgrimCount || 2)) },
-        () => ({ name: "", age: "", gender: "Male", idNum: "" })
-      );
+      const initCount = Math.max(1, Math.min(6, state.prep.pilgrimCount || 2));
+      GROUP_NAMES.forEach(g => { groupStore[g] = Array.from({ length: initCount }, emptyPilgrim); });
+      sessionPilgrims = groupStore[activeGroup];
+      renderGroupTabs();
       renderPilgrimCopyRows();
+      renderContactQuickGrid();
       refreshQueueBanner();
       renderPrep();
       renderChecklist();

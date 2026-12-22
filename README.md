@@ -9,7 +9,13 @@ A modern Windows 11 desktop assistant built with Python and **CustomTkinter** to
 ## Features
 
 - **Guided `Copy Next ▸` Queue & `Mini Bar` Mode** — Tap **`Copy Next ▸`** (`Ctrl+Shift+C` on desktop, `Alt+N` on web) → `Ctrl+V` repeatedly to paste `P1 Name → P1 Age → P2 Name → P2 Age → …` in exact order. Collapse the Windows app to a sleek always-on-top **Mini Bar** beside your browser, or hit **`Start Booking Mode ↗`** on the Dashboard to jump straight in!
-- **Fast Copy Sheet (Session RAM Only)** — Speeds up manual booking with **1-click Copy Name / Copy Age** buttons (`Copy → Ctrl+V` into the TTD form), **never saved** to SQLite, `localStorage`, disk, or GitHub (wipes on close + 1-click **Clear Session Now**). Strictly no Aadhaar/ID/OTP/password/payment fields.
+- **Fast Copy Sheet (Session RAM Only)** — Speeds up manual booking with:
+  - **Multi-Group RAM Profiles (`Group 1`, `Group 2`, `Group 3`)** for instant group switching.
+  - **ID Proof Type selector** (`Aadhaar`, `Passport`, `Voter ID`, `Other Photo ID`) + **live Verhoeff Aadhaar checksum & format validation** (catches typos before booking day!).
+  - **Pre-flight `✓ Validate All` auditor** (catches missing fields, checksum typos, duplicate IDs, digits in names, and under-18 reminders).
+  - **Masked Photo ID / Aadhaar slot** (`•••• •••• 0123`, Show/Hide toggle, optional inclusion in `Copy Next ▸` queue).
+  - **Contact, Address & Gotram Quick-Copy strip** (`Email`, `Gotram`, `City`, `State`, `PIN Code`) for Sevas/Homams/contact forms.
+  - **Strictly RAM only** — never saved to SQLite, `localStorage`, disk, or GitHub; wipes on close/refresh + 1-click **Clear Session**.
 - **Ranked March 2027 Fallback Dates (`#1 Primary` – `#4 Backup`)** — Switch instantly if your first choice fills up.
 - **Pin Window on Top (Windows 11)** — Keep the assistant docked cleanly beside your browser while booking manually.
 - **Audible Release Chime** — Optional sound alert for reminders & test notifications (plus **Test Chime** button).

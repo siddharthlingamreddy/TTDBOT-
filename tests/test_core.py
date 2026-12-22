@@ -25,6 +25,9 @@ from app.services import (
     get_authorized_availability_status,
     is_allowed_official_url,
     open_official_portal,
+    validate_id_proof,
+    validate_pilgrim_rows,
+    verhoeff_check,
 )
 
 
@@ -231,6 +234,33 @@ class TestServicesAndNotifications(unittest.TestCase):
                 ("P3 ID", "987654321098"),
             ],
         )
+
+    def test_verhoeff_and_id_proof_validation(self) -> None:
+        # Known valid Verhoeff number (synthetic test number, not a real person's Aadhaar)
+        self.assertTrue(verhoeff_check("234123412346"))
+        self.assertFalse(verhoeff_check("234123412345"))
+
+        ok_a, msg_a = validate_id_proof("Aadhaar", "2341 2341 2346")
+        self.assertTrue(ok_a)
+        self.assertIn("Valid", msg_a)
+        ok_bad, _ = validate_id_proof("Aadhaar", "2341 2341 2345")
+        self.assertFalse(ok_bad)
+        ok_zero, _ = validate_id_proof("Aadhaar", "012345678901")
+        self.assertFalse(ok_zero)
+
+        self.assertTrue(validate_id_proof("Passport", "A1234567")[0])
+        self.assertTrue(validate_id_proof("Voter ID", "ABC1234567")[0])
+        self.assertFalse(validate_id_proof("Voter ID", "1234567")[0])
+
+    def test_validate_pilgrim_rows_catches_duplicates_and_minor_warning(self) -> None:
+        errors, warnings = validate_pilgrim_rows(
+            [
+                {"name": "Rama Rao", "age": "17", "id_type": "Aadhaar", "id_num": "234123412346"},
+                {"name": "Sita Devi", "age": "22", "id_type": "Aadhaar", "id_num": "234123412346"},
+            ]
+        )
+        self.assertTrue(any("Duplicate" in e for e in errors))
+        self.assertTrue(any("under 18" in w for w in warnings))
 
     def test_notification_fallback_logs(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

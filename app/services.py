@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import webbrowser
 from dataclasses import dataclass
+import re
 from urllib.parse import urlparse
 
 from app.config import (
@@ -95,3 +96,117 @@ def build_copy_queue(
         if include_ids and id_num:
             queue.append((f"P{idx} ID", id_num))
     return queue
+
+
+# --- Verhoeff Checksum & Photo ID Format Validation (RAM-only, offline) ---
+
+_VERHOEFF_D = (
+    (0, 1, 2, 3, 4, 5, 6, 7, 8, 9),
+    (1, 2, 3, 4, 0, 6, 7, 8, 9, 5),
+    (2, 3, 4, 0, 1, 7, 8, 9, 5, 6),
+    (3, 4, 0, 1, 2, 8, 9, 5, 6, 7),
+    (4, 0, 1, 2, 3, 9, 5, 6, 7, 8),
+    (5, 9, 8, 7, 6, 0, 4, 3, 2, 1),
+    (6, 5, 9, 8, 7, 1, 0, 4, 3, 2),
+    (7, 6, 5, 9, 8, 2, 1, 0, 4, 3),
+    (8, 7, 6, 5, 9, 3, 2, 1, 0, 4),
+    (9, 8, 7, 6, 5, 4, 3, 2, 1, 0),
+)
+
+_VERHOEFF_P = (
+    (0, 1, 2, 3, 4, 5, 6, 7, 8, 9),
+    (1, 5, 7, 6, 2, 8, 3, 0, 9, 4),
+    (5, 8, 0, 3, 7, 9, 6, 1, 4, 2),
+    (8, 9, 1, 6, 0, 4, 3, 5, 2, 7),
+    (9, 4, 5, 3, 1, 2, 6, 8, 7, 0),
+    (4, 2, 8, 6, 5, 7, 3, 9, 0, 1),
+    (2, 7, 9, 3, 8, 0, 6, 4, 1, 5),
+    (7, 0, 4, 6, 9, 1, 3, 2, 5, 8),
+)
+
+
+def verhoeff_check(digits: str) -> bool:
+    """Return True if a numeric string satisfies the Verhoeff checksum (used by Aadhaar)."""
+    if not digits.isdigit():
+        return False
+    c = 0
+    for i, ch in enumerate(reversed(digits)):
+        c = _VERHOEFF_D[c][_VERHOEFF_P[i % 8][int(ch)]]
+    return c == 0
+
+
+def validate_id_proof(id_type: str, raw_value: str) -> tuple[bool, str]:
+    """Validate Photo ID format locally (never stores or transmits the value).
+
+    Returns (is_valid, short_status_message).
+    """
+    cleaned = re.sub(r"[\s-]+", "", (raw_value or "").strip()).upper()
+    if not cleaned:
+        return True, "Empty"
+
+    if id_type == "Aadhaar":
+        if not cleaned.isdigit() or len(cleaned) != 12:
+            return False, f"Need 12 digits ({len(cleaned)})"
+        if cleaned[0] in {"0", "1"}:
+            return False, "Aadhaar cannot start with 0/1"
+        if not verhoeff_check(cleaned):
+            return False, "Typo? Checksum invalid"
+        return True, "Valid Aadhaar ✓"
+
+    if id_type == "Passport":
+        if not re.fullmatch(r"[A-Z][0-9]{7}", cleaned) and not re.fullmatch(r"[A-Z0-9]{6,9}", cleaned):
+            return False, "Check Passport format"
+        return True, "Format OK ✓"
+
+    if id_type == "Voter ID":
+        if not re.fullmatch(r"[A-Z]{3}[0-9]{7}", cleaned):
+            return False, "Expect AAA0000000"
+        return True, "Format OK ✓"
+
+    if len(cleaned) < 4:
+        return False, "Too short"
+    return True, "Format OK ✓"
+
+
+def validate_pilgrim_rows(rows: list[dict[str, str]]) -> tuple[list[str], list[str]]:
+    """Pre-flight audit for Fast Copy Sheet rows.
+
+    Returns (errors, warnings) without logging or exposing raw ID numbers.
+    """
+    errors: list[str] = []
+    warnings: list[str] = []
+    seen_ids: dict[str, int] = {}
+
+    for idx, row in enumerate(rows, start=1):
+        name = str(row.get("name", "")).strip()
+        age_s = str(row.get("age", "")).strip()
+        id_type = str(row.get("id_type", "Aadhaar")).strip() or "Aadhaar"
+        id_raw = str(row.get("id_num", "")).strip()
+
+        if not name:
+            errors.append(f"P{idx}: Missing full name.")
+        elif any(ch.isdigit() for ch in name):
+            warnings.append(f"P{idx}: Name contains digits — confirm it matches photo ID.")
+
+        if not age_s:
+            errors.append(f"P{idx}: Missing age.")
+        elif not age_s.isdigit() or not 1 <= int(age_s) <= 120:
+            errors.append(f"P{idx}: Age must be a whole number (1–120).")
+        elif int(age_s) < 18:
+            warnings.append(
+                f"P{idx}: Age {age_s} (under 18) — verify adult account-holder rules on TTD portal."
+            )
+
+        if id_raw:
+            ok, msg = validate_id_proof(id_type, id_raw)
+            if not ok:
+                errors.append(f"P{idx} ({id_type}): {msg}.")
+            norm = re.sub(r"[\s-]+", "", id_raw).upper()
+            if norm in seen_ids:
+                errors.append(f"P{seen_ids[norm]} & P{idx}: Duplicate Photo ID detected.")
+            else:
+                seen_ids[norm] = idx
+        else:
+            warnings.append(f"P{idx}: No Photo ID entered (type it directly on TTD portal).")
+
+    return errors, warnings

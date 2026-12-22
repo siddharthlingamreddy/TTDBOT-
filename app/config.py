@@ -108,6 +108,8 @@ DEFAULT_RANKED_DATES: list[dict[str, str]] = [
 ]
 
 GENDER_OPTIONS = ["Male", "Female", "Transgender"]
+ID_TYPE_OPTIONS = ["Aadhaar", "Passport", "Voter ID", "Other Photo ID"]
+GROUP_TEMPLATE_NAMES = ["Group 1", "Group 2", "Group 3"]
 
 # Non-sensitive preparation checklist: reminds users what to keep ready offline,
 # without ever asking them to type credentials, OTPs, Aadhaar, or payment numbers here.
