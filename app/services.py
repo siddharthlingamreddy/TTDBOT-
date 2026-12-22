@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import webbrowser
 from dataclasses import dataclass
+import re
 from datetime import datetime, timedelta, timezone
 from typing import Any
 from urllib.parse import urlparse
@@ -75,6 +76,61 @@ def get_authorized_availability_status() -> AvailabilityStatus:
         detail=AVAILABILITY_LIMITATION_TEXT,
         official_url=OFFICIAL_PORTAL_URL,
     )
+
+
+# --- Local RAM-only Aadhaar Verhoeff typo checker (never stored or transmitted) ---
+
+_VERHOEFF_D = (
+    (0, 1, 2, 3, 4, 5, 6, 7, 8, 9),
+    (1, 2, 3, 4, 0, 6, 7, 8, 9, 5),
+    (2, 3, 4, 0, 1, 7, 8, 9, 5, 6),
+    (3, 4, 0, 1, 2, 8, 9, 5, 6, 7),
+    (4, 0, 1, 2, 3, 9, 5, 6, 7, 8),
+    (5, 9, 8, 7, 6, 0, 4, 3, 2, 1),
+    (6, 5, 9, 8, 7, 1, 0, 4, 3, 2),
+    (7, 6, 5, 9, 8, 2, 1, 0, 4, 3),
+    (8, 7, 6, 5, 9, 3, 2, 1, 0, 4),
+    (9, 8, 7, 6, 5, 4, 3, 2, 1, 0),
+)
+
+_VERHOEFF_P = (
+    (0, 1, 2, 3, 4, 5, 6, 7, 8, 9),
+    (1, 5, 7, 6, 2, 8, 3, 0, 9, 4),
+    (5, 8, 0, 3, 7, 9, 6, 1, 4, 2),
+    (8, 9, 1, 6, 0, 4, 3, 5, 2, 7),
+    (9, 4, 5, 3, 1, 2, 6, 8, 7, 0),
+    (4, 2, 8, 6, 5, 7, 3, 9, 0, 1),
+    (2, 7, 9, 3, 8, 0, 6, 4, 1, 5),
+    (7, 0, 4, 6, 9, 1, 3, 2, 5, 8),
+)
+
+
+def verhoeff_check(digits: str) -> bool:
+    """Return True if a numeric string satisfies the Verhoeff checksum."""
+    if not digits.isdigit():
+        return False
+    c = 0
+    for i, ch in enumerate(reversed(digits)):
+        c = _VERHOEFF_D[c][_VERHOEFF_P[i % 8][int(ch)]]
+    return c == 0
+
+
+def validate_aadhaar_or_id(raw_value: str) -> tuple[bool, str]:
+    """Validate optional RAM-only Aadhaar/ID locally without storing it."""
+    cleaned = re.sub(r"[\s-]+", "", (raw_value or "").strip()).upper()
+    if not cleaned:
+        return True, "Not saved"
+    if cleaned.isdigit():
+        if len(cleaned) != 12:
+            return False, f"Need 12 digits ({len(cleaned)})"
+        if cleaned[0] in {"0", "1"}:
+            return False, "Cannot start with 0/1"
+        if not verhoeff_check(cleaned):
+            return False, "Typo? Checksum invalid"
+        return True, "Valid Aadhaar ✓"
+    if re.fullmatch(r"[A-Z0-9]{6,12}", cleaned):
+        return True, "Format OK ✓"
+    return False, "Check ID format"
 
 
 def validate_pilgrim_rows(rows: list[dict[str, str]]) -> tuple[list[str], list[str]]:

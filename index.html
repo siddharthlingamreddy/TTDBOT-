@@ -465,16 +465,30 @@
     }
     .group-seg button.active { background: var(--primary); color: #fff; }
 
-    .pilgrim-row {
-      display: grid;
-      grid-template-columns: 38px 1fr auto 74px auto 116px auto;
-      gap: 6px;
-      align-items: center;
+    .pilgrim-card {
       background: var(--bg-card-alt);
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 10px;
       margin-bottom: 8px;
+    }
+    .pilgrim-row {
+      display: grid;
+      grid-template-columns: 38px 1fr auto 74px auto 116px auto;
+      gap: 6px;
+      align-items: center;
+    }
+    .pilgrim-id-row {
+      display: grid;
+      grid-template-columns: 38px 1fr auto 148px;
+      gap: 6px;
+      align-items: center;
+      margin-top: 6px;
+    }
+    .pilgrim-id-row input[type="password"], .pilgrim-id-row input[type="text"] {
+      padding: 7px 10px;
+      min-height: 36px;
+      font-size: 12.5px;
     }
     .p-badge {
       display: inline-grid;
@@ -615,6 +629,7 @@
       .offset-grid { grid-template-columns: 1fr; }
       .rank-row { grid-template-columns: 1fr; }
       .pilgrim-row { grid-template-columns: 38px 1fr auto; }
+      .pilgrim-id-row { grid-template-columns: 38px 1fr auto; }
       .pilgrim-row [data-pgender],
       .pilgrim-row [data-page],
       .pilgrim-row [data-copyage] { grid-column: auto; }
@@ -793,7 +808,7 @@
       </div>
 
       <div class="notice-box info">
-        🔒 <strong>Privacy &amp; Compliance:</strong> This sheet stores ONLY non-sensitive <strong>Name, Age, and Gender</strong> in temporary tab memory (never saved to <code>localStorage</code> or any server; cleared on refresh/close). Do NOT enter Aadhaar, passport numbers, OTPs, passwords, or payment info here — enter those manually only on <strong>ttdevasthanams.ap.gov.in</strong>.
+        🔒 <strong>Volatile RAM Only — Never Stored:</strong> Names, ages, genders, and optional masked <strong>Aadhaar / Photo ID</strong> numbers stay strictly in this tab's memory (never saved to <code>localStorage</code>, JSON export, or any server; wiped on refresh/close). Clear clipboard history (<code>Win + V</code>) after booking if you copy an ID number.
       </div>
 
       <div class="card">
@@ -816,6 +831,7 @@
             <button class="btn btn-primary btn-sm" type="button" id="addPilgrimBtn">+ Add Pilgrim</button>
             <button class="btn btn-ok btn-sm" type="button" id="validateAllBtn">✓ Validate Details</button>
             <button class="btn btn-subtle btn-sm" type="button" id="syncPrepCountBtn">Sync Prep Count</button>
+            <button class="btn btn-subtle btn-sm" type="button" id="toggleShowIdsBtn">Show / Hide IDs</button>
           </div>
           <button class="btn btn-danger btn-sm" type="button" id="clearSessionBtn">Clear Session</button>
         </div>
@@ -1218,8 +1234,35 @@
       let activeChkFilter = "All";
       let bannerTimer = null;
 
-      // Volatile session-only RAM (Name, Age, Gender only — NO IDs, NO storage)
-      function emptyPilgrim() { return { name: "", age: "", gender: "Male" }; }
+      // Volatile session-only RAM (never saved to localStorage or JSON export)
+      function emptyPilgrim() { return { name: "", age: "", gender: "Male", idNum: "" }; }
+      let showIds = false;
+
+      // Offline Verhoeff checksum (Aadhaar typo detector)
+      const VD = [
+        [0,1,2,3,4,5,6,7,8,9],[1,2,3,4,0,6,7,8,9,5],[2,3,4,0,1,7,8,9,5,6],[3,4,0,1,2,8,9,5,6,7],[4,0,1,2,3,9,5,6,7,8],
+        [5,9,8,7,6,0,4,3,2,1],[6,5,9,8,7,1,0,4,3,2],[7,6,5,9,8,2,1,0,4,3],[8,7,6,5,9,3,2,1,0,4],[9,8,7,6,5,4,3,2,1,0]
+      ];
+      const VP = [
+        [0,1,2,3,4,5,6,7,8,9],[1,5,7,6,2,8,3,0,9,4],[5,8,0,3,7,9,6,1,4,2],[8,9,1,6,0,4,3,5,2,7],
+        [9,4,5,3,1,2,6,8,7,0],[4,2,8,6,5,7,3,9,0,1],[2,7,9,3,8,0,6,4,1,5],[7,0,4,6,9,1,3,2,5,8]
+      ];
+      function verhoeffCheck(digits) {
+        if (!/^\d+$/.test(digits)) return false;
+        let c = 0;
+        for (let i = 0; i < digits.length; i++) c = VD[c][VP[i % 8][Number(digits[digits.length - 1 - i])]];
+        return c === 0;
+      }
+      function validateAadhaarOrId(raw) {
+        const cleaned = String(raw || "").replace(/[\s-]+/g, "").toUpperCase();
+        if (!cleaned) return { ok: true, msg: "Not saved", empty: true };
+        if (/^\d+$/.test(cleaned)) {
+          if (cleaned.length !== 12) return { ok: false, msg: `Need 12 digits (${cleaned.length})` };
+          if (cleaned[0] === "0" || cleaned[0] === "1") return { ok: false, msg: "Cannot start with 0/1" };
+          return verhoeffCheck(cleaned) ? { ok: true, msg: "Valid Aadhaar ✓" } : { ok: false, msg: "Typo? Checksum invalid" };
+        }
+        return /^[A-Z0-9]{6,12}$/.test(cleaned) ? { ok: true, msg: "Format OK ✓" } : { ok: false, msg: "Check ID format" };
+      }
       let activeGroup = "Group 1";
       let groupStore = {
         "Group 1": [],
@@ -1619,30 +1662,54 @@
         }
       }
 
+      function updateIdBadge(el, raw) {
+        const res = validateAadhaarOrId(raw);
+        if (res.empty) { el.className = "pill pill-neutral"; el.textContent = "Not saved"; }
+        else if (res.ok) { el.className = "pill pill-ok"; el.textContent = res.msg; }
+        else { el.className = "pill pill-danger"; el.textContent = res.msg; }
+      }
+
       function renderPilgrimRows() {
         const rows = groupStore[activeGroup];
         const host = document.getElementById("pilgrimRows");
         host.innerHTML = rows.map((p, idx) => `
-          <div class="pilgrim-row">
-            <span class="p-badge">P${idx + 1}</span>
-            <input type="text" data-pname="${idx}" placeholder="Pilgrim ${idx + 1} Full Name (as on offline photo ID)" value="${(p.name || "").replace(/"/g, "&quot;")}" />
-            <button class="btn btn-primary btn-sm" type="button" data-copyname="${idx}">Copy Name</button>
-            <input type="text" data-page="${idx}" placeholder="Age" maxlength="3" inputmode="numeric" value="${(p.age || "").replace(/"/g, "&quot;")}" />
-            <button class="btn btn-subtle btn-sm" type="button" data-copyage="${idx}">Copy Age</button>
-            <select data-pgender="${idx}" aria-label="Pilgrim ${idx + 1} gender">
-              ${GENDER_OPTIONS.map(g => `<option value="${g}" ${g === p.gender ? "selected" : ""}>${g}</option>`).join("")}
-            </select>
-            ${rows.length > 1
-              ? `<button class="btn btn-sm" type="button" data-premove="${idx}" aria-label="Remove Pilgrim ${idx + 1}" style="background:transparent;color:var(--danger-text);padding:6px 8px;">✕</button>`
-              : `<span></span>`}
+          <div class="pilgrim-card">
+            <div class="pilgrim-row">
+              <span class="p-badge">P${idx + 1}</span>
+              <input type="text" data-pname="${idx}" placeholder="Pilgrim ${idx + 1} Full Name (as on offline photo ID)" value="${(p.name || "").replace(/"/g, "&quot;")}" />
+              <button class="btn btn-primary btn-sm" type="button" data-copyname="${idx}">Copy Name</button>
+              <input type="text" data-page="${idx}" placeholder="Age" maxlength="3" inputmode="numeric" value="${(p.age || "").replace(/"/g, "&quot;")}" />
+              <button class="btn btn-subtle btn-sm" type="button" data-copyage="${idx}">Copy Age</button>
+              <select data-pgender="${idx}" aria-label="Pilgrim ${idx + 1} gender">
+                ${GENDER_OPTIONS.map(g => `<option value="${g}" ${g === p.gender ? "selected" : ""}>${g}</option>`).join("")}
+              </select>
+              ${rows.length > 1
+                ? `<button class="btn btn-sm" type="button" data-premove="${idx}" aria-label="Remove Pilgrim ${idx + 1}" style="background:transparent;color:var(--danger-text);padding:6px 8px;">✕</button>`
+                : `<span></span>`}
+            </div>
+            <div class="pilgrim-id-row">
+              <span class="subtle" style="font-weight:700;text-align:center;">ID</span>
+              <input type="${showIds ? "text" : "password"}" autocomplete="off" data-pid="${idx}" placeholder="Aadhaar / Photo ID No. (masked • RAM only, never saved)" value="${(p.idNum || "").replace(/"/g, "&quot;")}" />
+              <button class="btn btn-sm" style="background:var(--gold-soft-bg);color:var(--gold-soft-text);" type="button" data-copyid="${idx}">Copy ID</button>
+              <span class="pill pill-neutral" data-pidstatus="${idx}" style="justify-content:center;">Not saved</span>
+            </div>
           </div>
         `).join("");
+
+        rows.forEach((p, idx) => updateIdBadge(host.querySelector(`[data-pidstatus="${idx}"]`), p.idNum));
 
         host.querySelectorAll("[data-pname]").forEach(el => {
           el.addEventListener("input", () => { rows[Number(el.dataset.pname)].name = el.value; });
         });
         host.querySelectorAll("[data-page]").forEach(el => {
           el.addEventListener("input", () => { rows[Number(el.dataset.page)].age = el.value; });
+        });
+        host.querySelectorAll("[data-pid]").forEach(el => {
+          el.addEventListener("input", () => {
+            const i = Number(el.dataset.pid);
+            rows[i].idNum = el.value;
+            updateIdBadge(host.querySelector(`[data-pidstatus="${i}"]`), el.value);
+          });
         });
         host.querySelectorAll("[data-pgender]").forEach(el => {
           el.addEventListener("change", () => { rows[Number(el.dataset.pgender)].gender = el.value; });
@@ -1666,6 +1733,14 @@
               return;
             }
             await copyField(val, `Pilgrim ${i + 1} age`, btn, "Copy Age");
+          });
+        });
+        host.querySelectorAll("[data-copyid]").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            const i = Number(btn.dataset.copyid);
+            const val = (rows[i].idNum || "").trim();
+            if (!val) { showBanner(`Pilgrim ${i + 1} Aadhaar / ID is empty.`, "warning"); return; }
+            await copyField(val, `Pilgrim ${i + 1} ID (paste on TTD only; clear Win+V after)`, btn, "Copy ID");
           });
         });
         host.querySelectorAll("[data-premove]").forEach(btn => {
@@ -1932,6 +2007,11 @@
         if (rows.length > desired) rows.length = desired;
         renderPilgrimRows();
         showBanner(`Synced ${activeGroup} to ${desired} pilgrim row(s).`, "info");
+      });
+
+      document.getElementById("toggleShowIdsBtn").addEventListener("click", () => {
+        showIds = !showIds;
+        document.querySelectorAll("[data-pid]").forEach(el => { el.type = showIds ? "text" : "password"; });
       });
 
       document.getElementById("clearSessionBtn").addEventListener("click", () => {

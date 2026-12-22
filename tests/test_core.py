@@ -28,7 +28,9 @@ from app.services import (
     import_safe_config_dict,
     is_allowed_official_url,
     open_official_portal,
+    validate_aadhaar_or_id,
     validate_pilgrim_rows,
+    verhoeff_check,
 )
 
 
@@ -256,6 +258,14 @@ class TestServicesSyncAndIcs(unittest.TestCase):
         self.assertTrue(any("Missing full name" in e for e in errors))
         self.assertTrue(any("1–120" in e for e in errors))
         self.assertTrue(any("under 18" in w for w in warnings))
+
+    def test_validate_aadhaar_or_id_verhoeff(self) -> None:
+        self.assertTrue(verhoeff_check("234123412346"))
+        self.assertFalse(verhoeff_check("234123412345"))
+        self.assertTrue(validate_aadhaar_or_id("2341 2341 2346")[0])
+        self.assertFalse(validate_aadhaar_or_id("2341 2341 2345")[0])
+        self.assertFalse(validate_aadhaar_or_id("012345678901")[0])
+        self.assertTrue(validate_aadhaar_or_id("A1234567")[0])
 
     def test_ics_generation(self) -> None:
         target = parse_release_datetime("2026-12-24", "10:00")

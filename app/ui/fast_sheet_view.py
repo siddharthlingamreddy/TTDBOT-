@@ -14,12 +14,12 @@ import customtkinter as ctk
 
 from app.config import GENDER_OPTIONS, GROUP_TEMPLATE_NAMES
 from app.database import Database, validate_no_sensitive_data
-from app.services import open_official_portal, validate_pilgrim_rows
+from app.services import open_official_portal, validate_aadhaar_or_id, validate_pilgrim_rows
 from app.ui.theme import COLORS, font
 
 
 def _empty_row() -> dict[str, str]:
-    return {"name": "", "age": "", "gender": "Male"}
+    return {"name": "", "age": "", "gender": "Male", "id_num": ""}
 
 
 class PilgrimSheetView(ctk.CTkScrollableFrame):
@@ -43,6 +43,7 @@ class PilgrimSheetView(ctk.CTkScrollableFrame):
         }
         self._pilgrim_rows: list[dict[str, object]] = []
         self._on_mini_mode_cb: Callable[[], None] | None = None
+        self._show_ids = False
 
         self.grid_columnconfigure(0, weight=1)
         self._build_header()
@@ -117,9 +118,9 @@ class PilgrimSheetView(ctk.CTkScrollableFrame):
         ctk.CTkLabel(
             banner,
             text=(
-                "🔒 Privacy & Compliance: This sheet holds ONLY non-sensitive Name, Age, and Gender in "
-                "temporary memory (never saved to SQLite or disk, wiped on close). Do NOT enter Aadhaar, "
-                "passport, OTP, password, or payment info here — enter those manually only on ttdevasthanams.ap.gov.in."
+                "🔒 Volatile RAM Only — Never Stored: Names, ages, genders, and optional masked Aadhaar / Photo ID "
+                "numbers live strictly in temporary memory for this session. Nothing is saved to SQLite, JSON export, "
+                "disk, or GitHub, and everything wipes on close. Clear clipboard history (Win+V) after booking."
             ),
             font=font(12, "normal"),
             text_color=COLORS["info_text"],
@@ -257,6 +258,19 @@ class PilgrimSheetView(ctk.CTkScrollableFrame):
 
         ctk.CTkButton(
             controls,
+            text="Show / Hide IDs",
+            font=font(12, "normal"),
+            fg_color=COLORS["neutral_bg"],
+            hover_color=COLORS["border"],
+            text_color=COLORS["text_main"],
+            corner_radius=8,
+            height=34,
+            width=126,
+            command=self._toggle_show_ids,
+        ).pack(side="left", padx=(0, 6))
+
+        ctk.CTkButton(
+            controls,
             text="Clear Session",
             font=font(12, "bold"),
             fg_color=COLORS["danger_bg"],
@@ -276,9 +290,20 @@ class PilgrimSheetView(ctk.CTkScrollableFrame):
                     "name": row["name_entry"].get(),  # type: ignore[union-attr]
                     "age": row["age_entry"].get(),  # type: ignore[union-attr]
                     "gender": row["gender_var"].get(),  # type: ignore[union-attr]
+                    "id_num": row["id_entry"].get(),  # type: ignore[union-attr]
                 }
             )
         return data
+
+    def _update_id_badge(self, id_entry: ctk.CTkEntry, badge: ctk.CTkLabel) -> None:
+        raw = id_entry.get().strip()
+        ok, msg = validate_aadhaar_or_id(raw)
+        if not raw:
+            badge.configure(text="Not saved", text_color=COLORS["text_subtle"], fg_color="transparent")
+        elif ok:
+            badge.configure(text=f" {msg} ", text_color=COLORS["success_text"], fg_color=COLORS["success_bg"])
+        else:
+            badge.configure(text=f" {msg} ", text_color=COLORS["danger_text"], fg_color=COLORS["danger_bg"])
 
     def _switch_group(self, group_name: str) -> None:
         if group_name == self._active_group:
@@ -417,11 +442,68 @@ class PilgrimSheetView(ctk.CTkScrollableFrame):
                     command=lambda i=idx: self._remove_row(i),
                 ).grid(row=0, column=6, padx=(2, 8), pady=10)
 
+            # Volatile RAM-only masked Aadhaar / Photo ID row (never saved)
+            ctk.CTkLabel(
+                frame,
+                text="ID",
+                font=font(10, "bold"),
+                text_color=COLORS["text_subtle"],
+            ).grid(row=1, column=0, padx=(10, 8), pady=(0, 10))
+
+            id_status_lbl = ctk.CTkLabel(
+                frame,
+                text="Not saved",
+                font=font(10, "bold"),
+                text_color=COLORS["text_subtle"],
+                corner_radius=6,
+                height=24,
+            )
+
+            id_entry = ctk.CTkEntry(
+                frame,
+                placeholder_text="Aadhaar / Photo ID No. (masked • RAM only, never saved)",
+                font=font(12, "normal"),
+                fg_color=COLORS["bg_input"],
+                text_color=COLORS["text_main"],
+                border_color=COLORS["border_strong"],
+                height=32,
+                corner_radius=8,
+                show="" if self._show_ids else "•",
+            )
+            id_entry.insert(0, val.get("id_num", ""))
+            id_entry.bind(
+                "<KeyRelease>",
+                lambda _e, ie=id_entry, bl=id_status_lbl: self._update_id_badge(ie, bl),
+            )
+            id_entry.grid(row=1, column=1, columnspan=3, sticky="ew", padx=4, pady=(0, 10))
+
+            copy_id_btn = ctk.CTkButton(
+                frame,
+                text="Copy ID",
+                font=font(11, "bold"),
+                fg_color=COLORS["gold_soft_bg"],
+                hover_color=COLORS["border"],
+                text_color=COLORS["gold_soft_text"],
+                height=32,
+                width=80,
+                corner_radius=8,
+            )
+            copy_id_btn.configure(
+                command=lambda ie=id_entry, b=copy_id_btn, i=idx: self._copy_id(
+                    ie.get().strip(), i + 1, b
+                )
+            )
+            copy_id_btn.grid(row=1, column=4, padx=4, pady=(0, 10))
+
+            id_status_lbl.grid(row=1, column=5, columnspan=2, sticky="w", padx=4, pady=(0, 10))
+            self._update_id_badge(id_entry, id_status_lbl)
+
             self._pilgrim_rows.append(
                 {
                     "name_entry": name_entry,
                     "age_entry": age_entry,
                     "gender_var": gender_var,
+                    "id_entry": id_entry,
                 }
             )
 
@@ -506,11 +588,29 @@ class PilgrimSheetView(ctk.CTkScrollableFrame):
             pass
         self.on_feedback("Session-only Pilgrim Sheet wiped from memory.", "info")
 
+    def _toggle_show_ids(self) -> None:
+        self._show_ids = not self._show_ids
+        mask = "" if self._show_ids else "•"
+        for row in self._pilgrim_rows:
+            row["id_entry"].configure(show=mask)  # type: ignore[union-attr]
+
+    def _copy_id(self, text: str, num: int, btn: ctk.CTkButton) -> None:
+        if not text:
+            self.on_feedback(f"Pilgrim {num} Aadhaar / ID is empty.", "warning")
+            return
+        self._copy_text(
+            text,
+            f"Pilgrim {num} ID (paste on TTD only; clear Win+V after)",
+            btn,
+            "Copy ID",
+        )
+
     def wipe_memory_silent(self) -> None:
         for row in self._pilgrim_rows:
             try:
                 row["name_entry"].delete(0, "end")  # type: ignore[union-attr]
                 row["age_entry"].delete(0, "end")  # type: ignore[union-attr]
+                row["id_entry"].delete(0, "end")  # type: ignore[union-attr]
             except Exception:
                 pass
         self._pilgrim_rows.clear()
